@@ -1,0 +1,12 @@
+{
+  "name": "eip-8282-proof-flow-map",
+  "private": true,
+  "scripts": {
+    "verify": "node scripts/verify.mjs",
+    "export": "node scripts/export.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.54.1",
+    "ethereum-cryptography": "3.2.0"
+  }
+}
