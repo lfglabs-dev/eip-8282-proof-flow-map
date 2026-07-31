@@ -4,6 +4,8 @@ Labels are strict: **VERIFIED SOURCE FACT**, **PROPOSED THEOREM**, **INTEGRATION
 
 ## Cross-reference
 
+Numbering note: this document's proof flows (F1-F7) and the interactive diagram's display flows (F1-F6) are different partitions of the same system; each section below embeds the diagram render closest to it and names the diagram flow in the alt text. Open [`diagram/index.html`](../../diagram/index.html) for the interactive version with per-flow toggles, actor labels, the byte-record panel, and PNG/SVG export.
+
 | Flow | Boundary | Main properties | Invariants | Status |
 | --- | --- | --- | --- | --- |
 | [F1](#f1-deployment-and-activation) | geas -> ctor -> runtime -> deployment -> active | EIP8282-P6, P7 | EIP8282-I1-I4 | blocked by freeze |
@@ -33,7 +35,7 @@ Labels are strict: **VERIFIED SOURCE FACT**, **PROPOSED THEOREM**, **INTEGRATION
 
 ## F1 deployment and activation
 
-![F1 deployment](../../diagram/exports/f1.png)
+![F1 deployment and activation — diagram flow F5 Inhibit](../../diagram/exports/f5.png)
 
 **Purpose.** Establish exact constructor/runtime identity, initialized storage, deployment identity, inhibition, and first normal empty SYSTEM activation.
 
@@ -53,7 +55,7 @@ Labels are strict: **VERIFIED SOURCE FACT**, **PROPOSED THEOREM**, **INTEGRATION
 
 ## F2 fee query and pricing
 
-![F2 fee](../../diagram/exports/f2.png)
+![F2 fee query — diagram flow F1](../../diagram/exports/f1.png)
 
 **Purpose.** Prove exact successful read-only price, atomic rejection, effective excess and same-block recurrence.
 
@@ -71,7 +73,7 @@ Labels are strict: **VERIFIED SOURCE FACT**, **PROPOSED THEOREM**, **INTEGRATION
 
 ## F3 deposit enqueue
 
-![F3 deposit](../../diagram/exports/f3.png)
+![F3 deposit enqueue — diagram flow F2](../../diagram/exports/f2.png)
 
 **Purpose.** Relate an accepted raw builder deposit to exactly one queue append, count/tail change, storage image, and LOG0.
 
@@ -87,7 +89,7 @@ Labels are strict: **VERIFIED SOURCE FACT**, **PROPOSED THEOREM**, **INTEGRATION
 
 ## F4 exit enqueue
 
-![F4 exit](../../diagram/exports/f4.png)
+![F4 exit enqueue — diagram flow F3](../../diagram/exports/f3.png)
 
 **Purpose.** Prove caller-bound 68-byte record append with exact fee behavior and no bytecode authorization claim.
 
@@ -103,7 +105,7 @@ Labels are strict: **VERIFIED SOURCE FACT**, **PROPOSED THEOREM**, **INTEGRATION
 
 ## F5 parallel bounded drains
 
-![F5 drains](../../diagram/exports/f5.png)
+![F5 bounded drains — diagram flow F4](../../diagram/exports/f4.png)
 
 **Purpose.** Prove both SYSTEM drains with one generic queue theorem plus record-specific serialization.
 
@@ -121,7 +123,7 @@ Labels are strict: **VERIFIED SOURCE FACT**, **PROPOSED THEOREM**, **INTEGRATION
 
 ## F6 SYSTEM non-empty calldata
 
-![F6 inhibit](../../diagram/exports/f6.png)
+![F6 SYSTEM non-empty calldata — diagram flow F5 Inhibit](../../diagram/exports/f5.png)
 
 **Purpose.** Classify and model the current bytecode emergency behavior without presenting it as settled normative behavior.
 
@@ -139,7 +141,7 @@ Labels are strict: **VERIFIED SOURCE FACT**, **PROPOSED THEOREM**, **INTEGRATION
 
 ## F7 EIP-7685 handoff
 
-![F7 handoff](../../diagram/exports/f7.png)
+![F7 EIP-7685 handoff — diagram flow F6 Request bus](../../diagram/exports/f6.png)
 
 **Purpose.** Specify the bytes-to-request-bus boundary and isolate EL/CL dependencies.
 

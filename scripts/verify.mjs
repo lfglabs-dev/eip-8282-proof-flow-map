@@ -33,16 +33,16 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const page=await browser.newPage({viewport:{width:1280,height:900}});
 await page.goto(pathToFileURL(path.join(root,"diagram","index.html")).href);
 await page.waitForFunction(()=>window.__mapReady===true);
-for(let i=1;i<=7;i++){
+for(let i=1;i<=6;i++){
   await page.click("#reset"); await page.click(`#flow-f${i}`);
   if(await page.getAttribute(`#flow-f${i}`,"aria-pressed")!=="true") throw Error(`f${i} state`);
 }
 await page.click("#reset"); await page.click("#flow-f1"); await page.click("#flow-f3");
 if(await page.getAttribute("#flow-f1","aria-pressed")!=="true"||await page.getAttribute("#flow-f3","aria-pressed")!=="true") throw Error("multi-select");
 await page.click("#all");
-for(let i=1;i<=7;i++) if(await page.getAttribute(`#flow-f${i}`,"aria-pressed")!=="true") throw Error("all");
+for(let i=1;i<=6;i++) if(await page.getAttribute(`#flow-f${i}`,"aria-pressed")!=="true") throw Error("all");
 await page.click("#reset");
-for(let i=1;i<=7;i++) if(await page.getAttribute(`#flow-f${i}`,"aria-pressed")!=="false") throw Error("reset");
+for(let i=1;i<=6;i++) if(await page.getAttribute(`#flow-f${i}`,"aria-pressed")!=="false") throw Error("reset");
 if(await page.locator("#fullscreen").count()!==1) throw Error("fullscreen");
 const svgPage=await browser.newPage();
 await svgPage.goto(pathToFileURL(path.join(root,"diagram","exports","eip-8282-map-all.svg")).href);
@@ -50,7 +50,7 @@ if(await svgPage.evaluate(()=>document.documentElement.localName)!=="svg") throw
 await svgPage.close();
 await browser.close();
 
-for(const file of ["eip-8282-map-all.png",...Array.from({length:7},(_,i)=>`f${i+1}.png`)]){
+for(const file of ["eip-8282-map-all.png",...Array.from({length:6},(_,i)=>`f${i+1}.png`)]){
  const b=fs.readFileSync(path.join(root,"diagram","exports",file));
  if(b.subarray(0,8).toString("hex")!=="89504e470d0a1a0a") throw Error(`${file} signature`);
  const w=b.readUInt32BE(16),h=b.readUInt32BE(20);

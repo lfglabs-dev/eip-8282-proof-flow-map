@@ -18,10 +18,10 @@ async function saveDownload(selector,file) {
   await download.saveAs(path.join(out,file));
 }
 
-await page.click("#all");
+await page.click("#reset"); // neutral structural view: nothing selected, no dimming or highlight
 await saveDownload("#export-svg","eip-8282-map-all.svg");
 await saveDownload("#export-png","eip-8282-map-all.png");
-for (let i=1;i<=7;i++) {
+for (let i=1;i<=6;i++) {
   await page.click("#reset");
   await page.click(`#flow-f${i}`);
   await saveDownload("#export-png",`f${i}.png`);
