@@ -55,7 +55,7 @@ The global theorem splits first on `caller = SYSTEM_ADDRESS`; SYSTEM splits on `
 
 ## Flow refinement statements
 
-- F1: ctor `Eval` returns exact frozen runtime and exact initial storage; separate activation theorem. Deposit initial inhibitor statement is blocked until artifact/spec freeze.
+- F1: ctor `Eval` returns exact frozen runtime and exact initial storage. Deposit deployment yields `active 0`; exit deployment yields `inhibited`. The first empty SYSTEM theorem can drain pre-fork deposit records and separately activates exits.
 - F2: fee-query `Eval` iff active/empty/zero-value success, with exact reference function; all rejected branches satisfy P2.
 - F3/F4: accepted `Eval` iff abstract enqueue predicate, with P3-D/E storage/log/count and framed accounts.
 - F5: generic bounded drain refinement parameterized by cap/record codec, instantiated for D/E; loop lemma tracks `i<=n`, exact memory prefix, untouched suffix/storage and pre-final metadata.

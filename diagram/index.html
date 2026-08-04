@@ -1,156 +1,1349 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EIP-8282 deployed contract flow map</title>
-<style>
-:root{--ink:#16302d;--muted:#657976;--paper:#f5faf9;--card:#fff;--line:#abc4c0;--teal:#2dd4bf;--deep:#0f766e;--radius:16px}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,sans-serif}
-header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;padding:18px 32px 8px;align-items:end}
-h1{font-family:"Source Serif 4",Georgia,serif;font-size:clamp(22px,2.6vw,34px);line-height:1.05;margin:0;max-width:900px}
-.lede{color:var(--muted);max-width:90ch;margin:6px 0 0;font-size:13.5px}.status{font:12px ui-monospace,monospace;color:var(--deep);text-align:right}
-.toolbar{position:sticky;top:0;z-index:3;background:rgb(245 250 249/.96);padding:9px 32px;border-block:1px solid #dbe9e7}
-.pills,.actions{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding:2px 0}.actions{margin-top:6px}
-button{white-space:nowrap;border:1px solid #9dbab6;background:#fff;color:var(--ink);border-radius:999px;padding:8px 13px;font:700 12px "Plus Jakarta Sans",system-ui;cursor:pointer}
-button:hover{border-color:var(--deep)}button:focus-visible{outline:3px solid #99f6e4;outline-offset:2px}button:active{transform:translateY(1px)}
-button[aria-pressed=true]{background:#134e4a;color:#f0fdfa;border-color:#134e4a}
-button .who{display:block;font:600 9.5px ui-monospace,monospace;color:#0f766e;letter-spacing:.02em}button[aria-pressed=true] .who{color:#99f6e4}
-.actions button{border-radius:9px;font-weight:600}.map-wrap{overflow:auto;padding:12px 24px 16px}
-.fcap{margin:8px 0 0;font-size:12.5px;line-height:1.55;color:var(--muted);max-width:130ch;text-wrap:pretty}.fcap b{color:var(--deep)}
-.intro{padding:0 32px 10px}.intro summary{cursor:pointer;font:700 12.5px "Plus Jakarta Sans",system-ui;color:var(--deep)}.intro summary:hover{text-decoration:underline}
-.intro p{font-size:13px;line-height:1.6;color:var(--muted);max-width:105ch;margin:8px 0 0}.intro strong,.intro em{color:var(--ink)}.intro code{font:11.5px ui-monospace,monospace;color:var(--deep)}
-#map{display:block;min-width:1400px;width:100%;height:auto;background:#edf7f5;border:1px solid #cfe3df;border-radius:var(--radius)}
-.region{fill:#f8fcfb;stroke:#93b8b2;stroke-width:1.5;stroke-dasharray:8 5;rx:20}.region-title{font:700 16px "Source Serif 4",Georgia,serif;fill:#28534e}
-.edge{fill:none;stroke:#8ba7a2;stroke-width:2;marker-end:url(#arrow);transition:opacity .18s,stroke .18s}.edge-label{font:600 10px ui-monospace,monospace;fill:#617773;paint-order:stroke;stroke:#edf7f5;stroke-width:5px;stroke-linejoin:round}
-.node{transition:opacity .18s}.node rect{stroke-width:2;rx:12}.node .name{font:700 13px "Source Serif 4",Georgia,serif;fill:#173d38}.node .path{font:9.5px ui-monospace,monospace;fill:#536b67}.node .role{font:10px "Plus Jakarta Sans",system-ui;fill:#506763}.node .trust{font:700 8.5px ui-monospace,monospace;letter-spacing:.05em}.node .value{font:8.4px ui-monospace,monospace;fill:#2c5c56}
-.bytecode rect{fill:#ecfeff;stroke:#0891b2}.bytecode .trust{fill:#0e7490}
-.el rect{fill:#eff6ff;stroke:#3b82f6}.el .trust{fill:#1d4ed8}.cl rect{fill:#f5f3ff;stroke:#8b5cf6}.cl .trust{fill:#6d28d9}
-.node.dep rect{fill:#fffbeb;stroke:#d97706}.node.dep .trust{fill:#b45309}.node.exi rect{fill:#fdf2f8;stroke:#be185d}.node.exi .trust{fill:#9d174d}
-.node.dual rect{fill:url(#dualFill);stroke:url(#dualStroke)}.node.dual .trust{fill:#78716c}
-.edge.dep{stroke:#d97706}.edge-label.dep{fill:#b45309}.edge.exi{stroke:#be185d}.edge-label.exi{fill:#9d174d}
-.brec{transition:opacity .18s}.brec .sn{font:700 11px "Plus Jakarta Sans",system-ui;fill:#173d38}.brec .sb{font:8.5px ui-monospace,monospace;fill:#536b67}.brec .seg-note{font:9.5px "Plus Jakarta Sans",system-ui;fill:#506763}
-.row-cap{font:700 10.5px ui-monospace,monospace;fill:#0f766e}.row-cap.dep{fill:#b45309}.row-cap.exi{fill:#9d174d}.seg rect{stroke-width:1.5;rx:6}
-.seg-d1 rect{fill:#fef3c7;stroke:#d97706}.seg-d2 rect{fill:#fffbeb;stroke:#d97706}.seg-e1 rect{fill:#fce7f3;stroke:#be185d}.seg-e2 rect{fill:#fdf2f8;stroke:#be185d}.chip rect{fill:#fff;stroke:#64748b;stroke-dasharray:4 3}
-.svg-legend rect{stroke-width:1.5;rx:3}.svg-legend text{font:9.5px "Plus Jakarta Sans",system-ui;fill:#506763}.svg-legend .cap{font:700 10.5px ui-monospace,monospace;fill:#0f766e}
-#map.filtered .node:not(.active),#map.filtered .edge:not(.active),#map.filtered .edge-label:not(.active),#map.filtered .brec:not(.active){opacity:.1}
-#map.filtered .edge.active{stroke:#0f766e;stroke-width:4}#map.filtered .edge-label.active{fill:#0f5d55;font-weight:800}#map.filtered .node.active rect{stroke:#0f766e;filter:drop-shadow(0 3px 2px rgb(15 118 110/.18))}
-#map.filtered .edge.dep.active{stroke:#b45309}#map.filtered .edge-label.dep.active{fill:#92400e}#map.filtered .node.dep.active rect{stroke:#b45309}
-#map.filtered .edge.exi.active{stroke:#9d174d}#map.filtered .edge-label.exi.active{fill:#831843}#map.filtered .node.exi.active rect{stroke:#9d174d}
-.legend{display:flex;flex-wrap:wrap;gap:12px 18px;padding:0 32px 18px;color:var(--muted);font-size:12px}.swatch{width:13px;height:13px;border-radius:4px;display:inline-block;vertical-align:-2px;margin-right:5px;border:2px solid}
-@media(max-width:720px){header{grid-template-columns:1fr;padding:16px 18px 10px}.status{text-align:left}.toolbar{padding-inline:18px}.map-wrap{padding-inline:10px}.legend{padding-inline:18px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
-</head>
-<body>
-<header>
-  <div><h1>Builder execution requests: deployed contract flows</h1><p class="lede">This map shows the two deployed contracts, the call flows on the execution layer, the request bytes in the block, and the consensus-layer actions. Each flow names the actor that starts it.</p></div>
-  <div class="status">EIP-8282 DRAFT &middot; CFI GLAMSTERDAM<br>6 FLOWS / 2 PREDEPLOYS / EL+CL</div>
-</header>
-<details class="intro"><summary>What is the function of EIP-8282? A short introduction</summary>
-<p>EIP-7732 (ePBS) divides block production between two roles. A <em>validator</em> proposes each block. A <strong>builder</strong> is a different actor with its own stake on the consensus layer. The builder selects the transactions, puts them in sequence, and makes a bid for the right to do this. The stake makes a bid safe to accept: the consensus layer accepts a bid only if the balance of the builder can pay it. A builder that wins must pay, also if it does not send the payload. Because of this, builders have their own registry in the beacon state. They also need a lifecycle: join with stake, add stake, and exit to get the stake back.</p>
-<p>EIP-8282 supplies this lifecycle with two <strong>usual contracts</strong> on the execution layer: a deposit contract and an exit contract. These contracts have no special EVM functions. All persons can call them. The contracts do only small checks: the exact calldata size, a small fee against spam, and a minimum of 1 ETH for deposits. The contracts <em>do not examine a signature</em>. The contract adds each accepted request to a queue in its own storage. Each record in the queue has a fixed size.</p>
-<p>The queue is a <strong>mailbox, not the source of truth</strong>. Consensus clients do not operate contracts and do not read their storage. They can only trust the data that the block header contains. Thus, at the end of each block, the execution client calls each contract from a special system address. The contract sends back its oldest records, to a specified maximum. The client puts these bytes <em>in the block</em>, in the EIP-7685 <code>requests_hash</code>. Each consensus client then decodes the same list and changes the beacon state: it records builders, adds stake, or starts exits. The records contain only the fields that the consensus layer needs for one action. The panel at the bottom of the map shows each byte.</p>
-</details>
-<nav class="toolbar" aria-label="Flow filters">
-  <div class="pills">
-    <button id="flow-f1" data-flow="f1" aria-pressed="false" data-desc="All persons can do this call. The call is read-only. Call a contract with empty calldata to get the applicable fee. The fee operates as the EIP-1559 gas price operates. The fee starts at 1 wei. The fee increases when blocks contain more requests than the target (8 deposits, 2 exits for each block). The fee decreases when demand decreases. This prevents spam in the queues. Different from EIP-7002: the price also counts the requests in the current block. Thus the price increases while a block fills. The call does not change data. If you attach ETH, the call reverts. Thus an incorrect transfer cannot lose funds. The call also reverts while the contract is in the inhibited condition (refer to F5 Inhibit).">F1 Fee query<span class="who">who: all persons (read)</span></button><button id="flow-f2" data-flow="f2" aria-pressed="false" data-desc="The person that wants to become a builder usually sends this call. But all persons can send it. The BLS signature in the record, not the sender, controls the registration. The call contains exactly 184 bytes (refer to the record panel below the map), the ETH for the stake (minimum 1 ETH), and the fee. The contract makes sure only that the size and the ETH are correct. The contract does not examine the signature. Then the contract puts the bytes in the queue and writes a log. The consensus layer examines the signature later, and only the first time that a key shows. The signature shows that the sender has control of the key. A later deposit for a known key only adds stake. The consensus layer then ignores the credentials and the signature.">F2 Deposit<span class="who">who: new builder / all persons</span></button>
-    <button id="flow-f3" data-flow="f3" aria-pressed="false" data-desc="Only the owner address of the builder can do this call. This is the cold wallet that the withdrawal credentials name when the builder joins. The hot BLS key that signs the bids cannot start an exit. This division keeps the owner key cold and safe. The owner calls the exit contract with the 48-byte public key of the builder and the fee. The contract puts a 68-byte record in the queue: the caller address and the key. The consensus layer obeys the record only if the caller is the owner of that builder and if all bid payments are complete. Then, after 64 epochs (approximately 7 hours), the consensus layer sends the full stake to the same owner address. The contracts do not keep stake and do not send stake back.">F3 Exit<span class="who">who: builder owner (cold key)</span></button><button id="flow-f4" data-flow="f4" aria-pressed="false" data-desc="No person starts this flow. The protocol does it. At the end of each block, the execution client calls each contract from the special SYSTEM_ADDRESS. The contract removes its oldest requests and sends them back as bytes. The maximum is 64 deposits and 16 exits. These limits keep the block size and the consensus-layer work small. The other requests stay in the queue for the block that follows. The same call also changes the fee counter that F1 reads. This call must be successful. If it is not successful, the full block is not valid.">F4 Drains<span class="who">who: the protocol (EOB)</span></button>
-    <button id="flow-f5" data-flow="f5" aria-pressed="false" data-desc="No person starts this flow. This is a safety condition. The contracts are deployed before the fork starts, when no call empties the queues. If a contract accepts a request in this period, the request stays in the queue permanently and its ETH is lost. Thus the EIP says: each contract starts with its fee counter at a special value (2^256−1). This value causes each fee call to revert. Because each request must pay the fee, no request can go into the queue. The first end-of-block drain removes the special value. Then the contract is open from the first block of the fork. Audit notes for the pinned bytecode (= sys-asm master): only the exit constructor sets the special value. The deposit contract is live immediately after deployment (VERIFIED DISCREPANCY against the EIP text). Also, the two contracts have a switch that the EIP does not show: a SYSTEM call WITH calldata sets the special value again (disable). A SYSTEM call with empty calldata removes it (enable).">F5 Inhibit<span class="who">who: no person (deploy-time state)</span></button><button id="flow-f6" data-flow="f6" aria-pressed="false" data-desc="The execution client does this step. Each consensus client makes sure that the result is correct. The client takes the bytes from each contract and adds a request type before them (0x03 = builder deposit, 0x04 = builder exit). The client puts the list in the block, in the requests_hash. This is the same EIP-7685 request bus that moves validator deposits (0x00), withdrawals (0x01), and consolidations (0x02). The consensus layer divides the bytes into records with a fixed size (refer to the panel below the map). Then it does the applicable action immediately: record a builder, add stake, or start an exit.">F6 Request bus<span class="who">who: execution client &#8594; each CL client</span></button>
-  </div>
-  <div class="actions"><button id="all">All flows</button><button id="reset">Reset</button><button id="fullscreen">Fullscreen</button><button id="export-svg">Export SVG</button><button id="export-png">Export PNG</button></div>
-  <p class="fcap" id="fcap">Push a flow button to show its path. You can select more than one flow. The text agrees with ethereum/EIPs eip-8282.md @ 554d332 (= master), sys-asm @ 83f9801 (= master HEAD), and consensus-specs gloas @ 53a9d0c (master +1 test-only commit). Date of the check: 2026-07-31.</p>
-</nav>
-<main class="map-wrap">
-<svg id="map" viewBox="0 0 1660 840" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="svgtitle svgdesc">
-<title id="svgtitle">EIP-8282 deployed builder request contracts: execution and consensus layer flows</title>
-<desc id="svgdesc">Six flows that you can select. Read from left to right: the actors, the call frames into the two deployed contracts, the storage queues, the end-of-block SYSTEM drain, the EIP-7685 request list, the consensus-layer decode, the handlers, and the stake sweep. The bottom panel shows the byte layout of a deposit record and an exit record.</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
-<linearGradient id="dualFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbeb"/><stop offset="0.45" stop-color="#fffbeb"/><stop offset="0.55" stop-color="#fdf2f8"/><stop offset="1" stop-color="#fdf2f8"/></linearGradient>
-<linearGradient id="dualStroke" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d97706"/><stop offset="0.45" stop-color="#d97706"/><stop offset="0.55" stop-color="#be185d"/><stop offset="1" stop-color="#be185d"/></linearGradient></defs>
-<rect class="region" x="24" y="45" width="1196" height="570"/><text class="region-title" x="44" y="75">Execution layer</text>
-<rect class="region" x="1240" y="45" width="396" height="570"/><text class="region-title" x="1260" y="75">Consensus layer</text>
-<rect class="region" x="24" y="636" width="1612" height="186"/><text class="region-title" x="44" y="666">In a committed record: the exact bytes that the consensus layer decodes</text>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>EIP-8282 deployed contract flow map</title>
+    <style>
+      :root {
+        --ink: #16302d;
+        --muted: #657976;
+        --paper: #f5faf9;
+        --card: #fff;
+        --line: #abc4c0;
+        --teal: #2dd4bf;
+        --deep: #0f766e;
+        --radius: 16px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      }
+      header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 24px;
+        padding: 18px 32px 8px;
+        align-items: end;
+      }
+      h1 {
+        font-family: "Source Serif 4", Georgia, serif;
+        font-size: clamp(22px, 2.6vw, 34px);
+        line-height: 1.05;
+        margin: 0;
+        max-width: 900px;
+      }
+      .lede {
+        color: var(--muted);
+        max-width: 90ch;
+        margin: 6px 0 0;
+        font-size: 13.5px;
+      }
+      .status {
+        font:
+          12px ui-monospace,
+          monospace;
+        color: var(--deep);
+        text-align: right;
+      }
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background: rgb(245 250 249/0.96);
+        padding: 9px 32px;
+        border-block: 1px solid #dbe9e7;
+      }
+      .pills,
+      .actions {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        scrollbar-width: thin;
+        padding: 2px 0;
+      }
+      .actions {
+        margin-top: 6px;
+      }
+      button {
+        white-space: nowrap;
+        border: 1px solid #9dbab6;
+        background: #fff;
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 8px 13px;
+        font:
+          700 12px "Plus Jakarta Sans",
+          system-ui;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--deep);
+      }
+      button:focus-visible {
+        outline: 3px solid #99f6e4;
+        outline-offset: 2px;
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button[aria-pressed="true"] {
+        background: #134e4a;
+        color: #f0fdfa;
+        border-color: #134e4a;
+      }
+      button .who {
+        display: block;
+        font:
+          600 9.5px ui-monospace,
+          monospace;
+        color: #0f766e;
+        letter-spacing: 0.02em;
+      }
+      button[aria-pressed="true"] .who {
+        color: #99f6e4;
+      }
+      .actions button {
+        border-radius: 9px;
+        font-weight: 600;
+      }
+      .map-wrap {
+        overflow: auto;
+        padding: 12px 24px 16px;
+      }
+      .fcap {
+        margin: 8px 0 0;
+        font-size: 12.5px;
+        line-height: 1.55;
+        color: var(--muted);
+        max-width: 130ch;
+        text-wrap: pretty;
+      }
+      .fcap b {
+        color: var(--deep);
+      }
+      .intro {
+        padding: 0 32px 10px;
+      }
+      .intro summary {
+        cursor: pointer;
+        font:
+          700 12.5px "Plus Jakarta Sans",
+          system-ui;
+        color: var(--deep);
+      }
+      .intro summary:hover {
+        text-decoration: underline;
+      }
+      .intro p {
+        font-size: 13px;
+        line-height: 1.6;
+        color: var(--muted);
+        max-width: 105ch;
+        margin: 8px 0 0;
+      }
+      .intro strong,
+      .intro em {
+        color: var(--ink);
+      }
+      .intro code {
+        font:
+          11.5px ui-monospace,
+          monospace;
+        color: var(--deep);
+      }
+      #map {
+        display: block;
+        min-width: 1400px;
+        width: 100%;
+        height: auto;
+        background: #edf7f5;
+        border: 1px solid #cfe3df;
+        border-radius: var(--radius);
+      }
+      .region {
+        fill: #f8fcfb;
+        stroke: #93b8b2;
+        stroke-width: 1.5;
+        stroke-dasharray: 8 5;
+        rx: 20;
+      }
+      .region-title {
+        font:
+          700 16px "Source Serif 4",
+          Georgia,
+          serif;
+        fill: #28534e;
+      }
+      .edge {
+        fill: none;
+        stroke: #8ba7a2;
+        stroke-width: 2;
+        marker-end: url(#arrow);
+        transition:
+          opacity 0.18s,
+          stroke 0.18s;
+      }
+      .edge-label {
+        font:
+          600 10px ui-monospace,
+          monospace;
+        fill: #617773;
+        paint-order: stroke;
+        stroke: #edf7f5;
+        stroke-width: 5px;
+        stroke-linejoin: round;
+      }
+      .node {
+        transition: opacity 0.18s;
+      }
+      .node rect {
+        stroke-width: 2;
+        rx: 12;
+      }
+      .node .name {
+        font:
+          700 13px "Source Serif 4",
+          Georgia,
+          serif;
+        fill: #173d38;
+      }
+      .node .path {
+        font:
+          9.5px ui-monospace,
+          monospace;
+        fill: #536b67;
+      }
+      .node .role {
+        font:
+          10px "Plus Jakarta Sans",
+          system-ui;
+        fill: #506763;
+      }
+      .node .trust {
+        font:
+          700 8.5px ui-monospace,
+          monospace;
+        letter-spacing: 0.05em;
+      }
+      .node .value {
+        font:
+          8.4px ui-monospace,
+          monospace;
+        fill: #2c5c56;
+      }
+      .bytecode rect {
+        fill: #ecfeff;
+        stroke: #0891b2;
+      }
+      .bytecode .trust {
+        fill: #0e7490;
+      }
+      .el rect {
+        fill: #eff6ff;
+        stroke: #3b82f6;
+      }
+      .el .trust {
+        fill: #1d4ed8;
+      }
+      .cl rect {
+        fill: #f5f3ff;
+        stroke: #8b5cf6;
+      }
+      .cl .trust {
+        fill: #6d28d9;
+      }
+      .node.dep rect {
+        fill: #fffbeb;
+        stroke: #d97706;
+      }
+      .node.dep .trust {
+        fill: #b45309;
+      }
+      .node.exi rect {
+        fill: #fdf2f8;
+        stroke: #be185d;
+      }
+      .node.exi .trust {
+        fill: #9d174d;
+      }
+      .node.dual rect {
+        fill: url(#dualFill);
+        stroke: url(#dualStroke);
+      }
+      .node.dual .trust {
+        fill: #78716c;
+      }
+      .edge.dep {
+        stroke: #d97706;
+      }
+      .edge-label.dep {
+        fill: #b45309;
+      }
+      .edge.exi {
+        stroke: #be185d;
+      }
+      .edge-label.exi {
+        fill: #9d174d;
+      }
+      .brec {
+        transition: opacity 0.18s;
+      }
+      .brec .sn {
+        font:
+          700 11px "Plus Jakarta Sans",
+          system-ui;
+        fill: #173d38;
+      }
+      .brec .sb {
+        font:
+          8.5px ui-monospace,
+          monospace;
+        fill: #536b67;
+      }
+      .brec .seg-note {
+        font:
+          9.5px "Plus Jakarta Sans",
+          system-ui;
+        fill: #506763;
+      }
+      .row-cap {
+        font:
+          700 10.5px ui-monospace,
+          monospace;
+        fill: #0f766e;
+      }
+      .row-cap.dep {
+        fill: #b45309;
+      }
+      .row-cap.exi {
+        fill: #9d174d;
+      }
+      .seg rect {
+        stroke-width: 1.5;
+        rx: 6;
+      }
+      .seg-d1 rect {
+        fill: #fef3c7;
+        stroke: #d97706;
+      }
+      .seg-d2 rect {
+        fill: #fffbeb;
+        stroke: #d97706;
+      }
+      .seg-e1 rect {
+        fill: #fce7f3;
+        stroke: #be185d;
+      }
+      .seg-e2 rect {
+        fill: #fdf2f8;
+        stroke: #be185d;
+      }
+      .chip rect {
+        fill: #fff;
+        stroke: #64748b;
+        stroke-dasharray: 4 3;
+      }
+      .svg-legend rect {
+        stroke-width: 1.5;
+        rx: 3;
+      }
+      .svg-legend text {
+        font:
+          9.5px "Plus Jakarta Sans",
+          system-ui;
+        fill: #506763;
+      }
+      .svg-legend .cap {
+        font:
+          700 10.5px ui-monospace,
+          monospace;
+        fill: #0f766e;
+      }
+      #map.filtered .node:not(.active),
+      #map.filtered .edge:not(.active),
+      #map.filtered .edge-label:not(.active),
+      #map.filtered .brec:not(.active) {
+        opacity: 0.1;
+      }
+      #map.filtered .node.active,
+      #map.filtered .edge.active,
+      #map.filtered .edge-label.active,
+      #map.filtered .brec.active {
+        opacity: 1;
+      }
+      #map.filtered .edge.active {
+        stroke: #0f766e;
+        stroke-width: 4;
+      }
+      #map.filtered .edge-label.active {
+        fill: #0f5d55;
+        font-weight: 800;
+      }
+      #map.filtered .node.active rect {
+        stroke: #0f766e;
+        filter: drop-shadow(0 3px 2px rgb(15 118 110/0.18));
+      }
+      #map.filtered .edge.dep.active {
+        stroke: #b45309;
+      }
+      #map.filtered .edge-label.dep.active {
+        fill: #92400e;
+      }
+      #map.filtered .node.dep.active rect {
+        stroke: #b45309;
+      }
+      #map.filtered .edge.exi.active {
+        stroke: #9d174d;
+      }
+      #map.filtered .edge-label.exi.active {
+        fill: #831843;
+      }
+      #map.filtered .node.exi.active rect {
+        stroke: #9d174d;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 18px;
+        padding: 0 32px 18px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .swatch {
+        width: 13px;
+        height: 13px;
+        border-radius: 4px;
+        display: inline-block;
+        vertical-align: -2px;
+        margin-right: 5px;
+        border: 2px solid;
+      }
+      @media (max-width: 720px) {
+        header {
+          grid-template-columns: 1fr;
+          padding: 16px 18px 10px;
+        }
+        .status {
+          text-align: left;
+        }
+        .toolbar {
+          padding-inline: 18px;
+        }
+        .map-wrap {
+          padding-inline: 10px;
+        }
+        .legend {
+          padding-inline: 18px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Builder execution requests: deployed contract flows</h1>
+        <p class="lede">
+          This map shows the two deployed contracts, the call flows on the
+          execution layer, the request bytes in the block, and the
+          consensus-layer actions. Each flow names the actor that starts it.
+        </p>
+      </div>
+      <div class="status">
+        EIP-8282 DRAFT &middot; CFI GLAMSTERDAM<br />6 FLOWS / 2 PREDEPLOYS /
+        EL+CL
+      </div>
+    </header>
+    <details class="intro">
+      <summary>What is the function of EIP-8282? A short introduction</summary>
+      <p>
+        EIP-7732 (ePBS) divides block production between two roles. A
+        <em>validator</em> proposes each block. A <strong>builder</strong> is a
+        different actor with its own stake on the consensus layer. The builder
+        selects the transactions, puts them in sequence, and makes a bid for the
+        right to do this. The stake makes a bid safe to accept: the consensus
+        layer accepts a bid only if the balance of the builder can pay it. A
+        builder that wins must pay, also if it does not send the payload.
+        Because of this, builders have their own registry in the beacon state.
+        They also need a lifecycle: join with stake, add stake, and exit to get
+        the stake back.
+      </p>
+      <p>
+        EIP-8282 supplies this lifecycle with two
+        <strong>usual contracts</strong> on the execution layer: a deposit
+        contract and an exit contract. These contracts have no special EVM
+        functions. All persons can call them. The contracts do only small
+        checks: the exact calldata size, a small fee against spam, and a minimum
+        of 1 ETH for deposits. The contracts
+        <em>do not examine a signature</em>. The contract adds each accepted
+        request to a queue in its own storage. Each record in the queue has a
+        fixed size.
+      </p>
+      <p>
+        The queue is a <strong>mailbox, not the source of truth</strong>.
+        Consensus clients do not operate contracts and do not read their
+        storage. They can only trust the data that the block header contains.
+        Thus, at the end of each block, the execution client calls each contract
+        from a special system address. The contract sends back its oldest
+        records, to a specified maximum. The client puts these bytes
+        <em>in the block</em>, in the EIP-7685 <code>requests_hash</code>. Each
+        consensus client then decodes the same list and changes the beacon
+        state: it records builders, adds stake, or starts exits. The records
+        contain only the fields that the consensus layer needs for one action.
+        The panel at the bottom of the map shows each byte.
+      </p>
+    </details>
+    <nav class="toolbar" aria-label="Flow filters">
+      <div class="pills">
+        <button
+          id="flow-f1"
+          data-flow="f1"
+          aria-pressed="false"
+          data-desc="All persons can do this call. The call is read-only. Call a contract with empty calldata to get the applicable fee. The fee operates as the EIP-1559 gas price operates. The fee starts at 1 wei. The fee increases when blocks contain more requests than the target (8 deposits, 2 exits for each block). The fee decreases when demand decreases. This prevents spam in the queues. Different from EIP-7002: the price also counts the requests in the current block. Thus the price increases while a block fills. The call does not change data. If you attach ETH, the call reverts. Thus an incorrect transfer cannot lose funds. The call also reverts while the contract is in the inhibited condition (refer to F5 Inhibit)."
+        >
+          F1 Fee query<span class="who">who: all persons (read)</span></button
+        ><button
+          id="flow-f2"
+          data-flow="f2"
+          aria-pressed="false"
+          data-desc="The person that wants to become a builder usually sends this call. But all persons can send it. The BLS signature in the record, not the sender, controls the registration. The call contains exactly 184 bytes (refer to the record panel below the map), the ETH for the stake (minimum 1 ETH), and the fee. The contract makes sure only that the size and the ETH are correct. The contract does not examine the signature. Then the contract puts the bytes in the queue and writes a log. The consensus layer examines the signature later, and only the first time that a key shows. The signature shows that the sender has control of the key. A later deposit for a known key only adds stake. The consensus layer then ignores the credentials and the signature."
+        >
+          F2 Deposit<span class="who">who: new builder / all persons</span>
+        </button>
+        <button
+          id="flow-f3"
+          data-flow="f3"
+          aria-pressed="false"
+          data-desc="Only the owner address of the builder can do this call. This is the cold wallet that the withdrawal credentials name when the builder joins. The hot BLS key that signs the bids cannot start an exit. This division keeps the owner key cold and safe. The owner calls the exit contract with the 48-byte public key of the builder and the fee. The contract puts a 68-byte record in the queue: the caller address and the key. The consensus layer obeys the record only if the caller is the owner of that builder and if all bid payments are complete. Then, after 64 epochs (approximately 7 hours), the consensus layer sends the full stake to the same owner address. The contracts do not keep stake and do not send stake back."
+        >
+          F3 Exit<span class="who">who: builder owner (cold key)</span></button
+        ><button
+          id="flow-f4"
+          data-flow="f4"
+          aria-pressed="false"
+          data-desc="No person starts this flow. The protocol does it. At the end of each block, the execution client calls each contract from the special SYSTEM_ADDRESS. The contract removes its oldest requests and sends them back as bytes. The maximum is 64 deposits and 16 exits. These limits keep the block size and the consensus-layer work small. The other requests stay in the queue for the block that follows. The same call also changes the fee counter that F1 reads. This call must be successful. If it is not successful, the full block is not valid."
+        >
+          F4 Drains<span class="who">who: the protocol (EOB)</span>
+        </button>
+        <button
+          id="flow-f5"
+          data-flow="f5"
+          aria-pressed="false"
+          data-desc="No person starts the deployment part of this flow. CODE BEHAVIOR: the deposit constructor starts active, so users can queue deposits before the fork. The exit constructor starts inhibited. The first empty SYSTEM call drains queued deposits and activates exits. A later SYSTEM call with calldata drains first and then inhibits either contract. A later empty SYSTEM call enables it. EIP REQUIREMENT: the updated fee section requires this deposit/exit deployment split. OPEN SPECIFICATION DIFFERENCE: the EIP Deployment section and inhibitor constant comment still say that both constructors inhibit; the EIP does not define the later disable operation."
+        >
+          F5 Activation and inhibit<span class="who"
+            >who: deployment + protocol SYSTEM call</span
+          ></button
+        ><button
+          id="flow-f6"
+          data-flow="f6"
+          aria-pressed="false"
+          data-desc="The execution client does this step. Each consensus client makes sure that the result is correct. The client takes the bytes from each contract and adds a request type before them (0x03 = builder deposit, 0x04 = builder exit). The client puts the list in the block, in the requests_hash. This is the same EIP-7685 request bus that moves validator deposits (0x00), withdrawals (0x01), and consolidations (0x02). The consensus layer divides the bytes into records with a fixed size (refer to the panel below the map). Then it does the applicable action immediately: record a builder, add stake, or start an exit."
+        >
+          F6 Request bus<span class="who"
+            >who: execution client &#8594; each CL client</span
+          >
+        </button>
+      </div>
+      <div class="actions">
+        <button id="all">All flows</button><button id="reset">Reset</button
+        ><button id="fullscreen">Fullscreen</button
+        ><button id="export-svg">Export SVG</button
+        ><button id="export-png">Export PNG</button>
+      </div>
+      <p class="fcap" id="fcap">
+        Push a flow button to show its path. You can select more than one flow.
+        Primary pins: ethereum/EIPs PR 12057 @ ab06dfa and sys-asm @ 83f9801.
+        See SOURCES.md for full commits and exact references. Date of the check:
+        2026-08-04.
+      </p>
+    </nav>
+    <main class="map-wrap">
+      <svg
+        id="map"
+        viewBox="0 0 1660 840"
+        xmlns="http://www.w3.org/2000/svg"
+        role="img"
+        aria-labelledby="svgtitle svgdesc"
+      >
+        <title id="svgtitle">
+          EIP-8282 deployed builder request contracts: execution and consensus
+          layer flows
+        </title>
+        <desc id="svgdesc">
+          Six flows that you can select. Read from left to right: the actors,
+          the call frames into the two deployed contracts, the storage queues,
+          the end-of-block SYSTEM drain, the EIP-7685 request list, the
+          consensus-layer decode, the handlers, and the stake sweep. The bottom
+          panel shows the byte layout of a deposit record and an exit record.
+        </desc>
+        <defs>
+          <marker
+            id="arrow"
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto-start-reverse"
+          >
+            <path d="M0 0L10 5L0 10z" fill="context-stroke" />
+          </marker>
+          <linearGradient id="dualFill" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fffbeb" />
+            <stop offset="0.45" stop-color="#fffbeb" />
+            <stop offset="0.55" stop-color="#fdf2f8" />
+            <stop offset="1" stop-color="#fdf2f8" />
+          </linearGradient>
+          <linearGradient id="dualStroke" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#d97706" />
+            <stop offset="0.45" stop-color="#d97706" />
+            <stop offset="0.55" stop-color="#be185d" />
+            <stop offset="1" stop-color="#be185d" />
+          </linearGradient>
+        </defs>
+        <rect class="region" x="24" y="45" width="1196" height="570" />
+        <text class="region-title" x="44" y="75">Execution layer</text>
+        <rect class="region" x="1240" y="45" width="396" height="570" />
+        <text class="region-title" x="1260" y="75">Consensus layer</text>
+        <rect class="region" x="24" y="636" width="1612" height="186" />
+        <text class="region-title" x="44" y="666">
+          In a committed record: the exact bytes that the consensus layer
+          decodes
+        </text>
 
-<!-- Edges: every edge carries immutable-source provenance in data-source. -->
-<g id="edges">
-<path class="edge" data-flows="f1 f5" data-source="EIP-8282@554d332 request queue and fee sections" d="M250 118L370 125"/><text class="edge-label" data-flows="f1 f5" x="252" y="108">empty calldata</text>
-<path class="edge dep" data-flows="f2" data-source="EIP-8282@554d332 deposit requests; deposit main.eas:119-245" d="M250 150L370 258"/><text class="edge-label dep" data-flows="f2" x="248" y="212">184 bytes + stake + fee</text>
-<path class="edge exi" data-flows="f3" data-source="EIP-8282@554d332 exit requests; exit main.eas:118-195" d="M250 378L370 396"/><text class="edge-label exi" data-flows="f3" x="250" y="370">48-byte pubkey + fee</text>
-<path class="edge" data-flows="f1 f5" data-source="sys-asm@83f9801 SLOT_EXCESS read on fee path" d="M560 132L630 240"/><text class="edge-label" data-flows="f1 f5" x="600" y="180">read excess</text>
-<path class="edge dep" data-flows="f2" data-source="sys-asm@83f9801 deposit queue writes, SLOT_COUNT/SLOT_TAIL" d="M560 267L630 259"/><text class="edge-label dep" data-flows="f2" x="568" y="250">6 slots</text>
-<path class="edge exi" data-flows="f3" data-source="sys-asm@83f9801 exit queue writes, SLOT_COUNT/SLOT_TAIL" d="M560 402L630 287"/><text class="edge-label exi" data-flows="f3" x="572" y="355">3 slots</text>
-<path class="edge" data-flows="f4 f5" data-source="sys-asm@83f9801 read_requests update_head/update_excess" d="M460 470L680 295"/><text class="edge-label" data-flows="f4 f5" x="585" y="368">head / excess / count</text>
-<path class="edge" data-flows="f4 f5" data-source="EIP-8282@554d332 request queue and system call section" d="M250 515L370 515"/><text class="edge-label" data-flows="f4 f5" x="268" y="503">EOB dequeue</text>
-<path class="edge" data-flows="f4 f5 f6" data-source="sys-asm@83f9801 read_requests; EIP-8282@554d332 system-call bullet" d="M550 527L620 527"/><text class="edge-label" data-flows="f4 f5 f6" x="552" y="515">FIFO bytes</text>
-<path class="edge" data-flows="f6" data-source="EIP-7685; EIP-8282@554d332 request queue section" d="M810 527L880 527"/><text class="edge-label" data-flows="f6" x="812" y="515">type prefix</text>
-<path class="edge" data-flows="f6" data-source="consensus-specs@53a9d0c gloas validator.md:259-315" d="M1180 527L1276 527"/><text class="edge-label" data-flows="f6" x="1190" y="515">SSZ decode</text>
-<path class="edge" data-flows="f6" data-source="consensus-specs@53a9d0c gloas beacon-chain.md:1742-1840" d="M1366 474L1366 345"/><text class="edge-label" data-flows="f6" x="1376" y="415">handlers / auth</text>
-<path class="edge" data-flows="f3 f6" data-source="consensus-specs@53a9d0c gloas beacon-chain.md initiate_builder_exit (withdrawable_epoch) and builder balance sweep" d="M1441 280L1441 196"/><text class="edge-label" data-flows="f3 f6" x="1450" y="243">start exit</text>
-</g>
+        <!-- Edges: every edge carries immutable-source provenance in data-source. -->
+        <g id="edges">
+          <path
+            class="edge"
+            data-flows="f1 f5"
+            data-source="EIP-8282 PR12057@ab06dfa lines 75-106"
+            d="M250 118L370 125"
+          />
+          <text class="edge-label" data-flows="f1 f5" x="252" y="108">
+            empty calldata
+          </text>
+          <path
+            class="edge dep"
+            data-flows="f2"
+            data-source="EIP-8282 PR12057@ab06dfa lines 108-125; sys-asm@83f9801 deposit main.eas:119-265"
+            d="M250 150L370 258"
+          />
+          <text class="edge-label dep" data-flows="f2" x="248" y="212">
+            184 bytes + stake + fee
+          </text>
+          <path
+            class="edge exi"
+            data-flows="f3"
+            data-source="EIP-8282 PR12057@ab06dfa lines 127-131; sys-asm@83f9801 exit main.eas:118-204"
+            d="M250 378L370 396"
+          />
+          <text class="edge-label exi" data-flows="f3" x="250" y="370">
+            48-byte pubkey + fee
+          </text>
+          <path
+            class="edge"
+            data-flows="f1 f5"
+            data-source="sys-asm@83f9801 SLOT_EXCESS read on fee path"
+            d="M560 132L630 240"
+          />
+          <text class="edge-label" data-flows="f1 f5" x="600" y="180">
+            read excess
+          </text>
+          <path
+            class="edge dep"
+            data-flows="f2"
+            data-source="sys-asm@83f9801 deposit queue writes, SLOT_COUNT/SLOT_TAIL"
+            d="M560 267L630 259"
+          />
+          <text class="edge-label dep" data-flows="f2" x="568" y="250">
+            6 slots
+          </text>
+          <path
+            class="edge exi"
+            data-flows="f3"
+            data-source="sys-asm@83f9801 exit queue writes, SLOT_COUNT/SLOT_TAIL"
+            d="M560 402L630 287"
+          />
+          <text class="edge-label exi" data-flows="f3" x="572" y="355">
+            3 slots
+          </text>
+          <path
+            class="edge"
+            data-flows="f4 f5"
+            data-source="sys-asm@83f9801 read_requests update_head/update_excess"
+            d="M460 470L680 295"
+          />
+          <text class="edge-label" data-flows="f4 f5" x="585" y="368">
+            head / excess / count
+          </text>
+          <path
+            class="edge"
+            data-flows="f4 f5"
+            data-source="EIP-8282 PR12057@ab06dfa lines 75-91"
+            d="M250 515L370 515"
+          />
+          <text class="edge-label" data-flows="f4 f5" x="268" y="503">
+            EOB dequeue
+          </text>
+          <path
+            class="edge"
+            data-flows="f4 f5 f6"
+            data-source="sys-asm@83f9801 read_requests; EIP-8282 PR12057@ab06dfa lines 79-91"
+            d="M550 527L620 527"
+          />
+          <text class="edge-label" data-flows="f4 f5 f6" x="552" y="515">
+            FIFO bytes
+          </text>
+          <path
+            class="edge"
+            data-flows="f6"
+            data-source="EIP-7685; EIP-8282 PR12057@ab06dfa lines 87-89"
+            d="M810 527L880 527"
+          />
+          <text class="edge-label" data-flows="f6" x="812" y="515">
+            type prefix
+          </text>
+          <path
+            class="edge"
+            data-flows="f6"
+            data-source="consensus-specs@53a9d0c gloas validator.md:259-315"
+            d="M1180 527L1276 527"
+          />
+          <text class="edge-label" data-flows="f6" x="1190" y="515">
+            SSZ decode
+          </text>
+          <path
+            class="edge"
+            data-flows="f6"
+            data-source="consensus-specs@53a9d0c gloas beacon-chain.md:1742-1840"
+            d="M1366 474L1366 345"
+          />
+          <text class="edge-label" data-flows="f6" x="1376" y="415">
+            handlers / auth
+          </text>
+          <path
+            class="edge"
+            data-flows="f3 f6"
+            data-source="consensus-specs@53a9d0c gloas beacon-chain.md initiate_builder_exit (withdrawable_epoch) and builder balance sweep"
+            d="M1441 280L1441 196"
+          />
+          <text class="edge-label" data-flows="f3 f6" x="1450" y="243">
+            start exit
+          </text>
+        </g>
 
-<!-- Nodes. Each has name, path, role, trust class, applicable value, and title tooltip. -->
-<g class="node el" data-flows="f1 f2" transform="translate(60 84)"><title>Each EOA or contract can be the caller. Fee calls and deposits are open to all. A transaction supplies the caller, the calldata, the CALLVALUE, and the gas to the deployed runtime. For deposits, the identity of the sender has no effect. Only the BLS signature in the record controls the registration. The client keeps the ETH at the transaction level. This is out of the runtime frame (integration assumption).</title><rect width="190" height="88"/><text class="name" x="12" y="23">Anyone</text><text class="path" x="12" y="41">any EOA or contract</text><text class="role" x="12" y="58">fee reads + deposits</text><text class="trust" x="12" y="75">PERMISSIONLESS CALLER</text></g>
-<g class="node el" data-flows="f3" transform="translate(60 330)"><title>This is the execution address in the withdrawal credentials of the builder (bytes 12-31), set at registration. The consensus layer obeys an exit call only from this address (source_address check). The final stake payment also goes to this address. The key stays cold: the hot BLS key that signs bids cannot start an exit, and the owner key does not sign bids.</title><rect width="190" height="90"/><text class="name" x="12" y="23">Builder owner</text><text class="path" x="12" y="41">execution_address &middot; cold</text><text class="role" x="12" y="58">only exit authorizer; payout target</text><text class="trust" x="12" y="76">EL CALLER - CL-CHECKED</text></g>
-<g class="node bytecode dual" data-flows="f1 f5" transform="translate(370 80)"><title>Fee call: a caller that is not the system, empty calldata, zero value. The contract sends back the 32-byte fee fake_exponential(MIN_REQUEST_FEE=1 wei, excess, 17). The contract only reads. The call reverts fully if the value is not zero or while excess contains EXCESS_INHIBITOR. Each of the two predeploys has its own copy of this code. The two copies have the same behavior but different targets (8 deposits, 2 exits).</title><rect width="190" height="105"/><text class="name" x="12" y="23">Fee query / pricing</text><text class="path" x="12" y="41">runtime user fee path</text><text class="role" x="12" y="59">32-byte fee or atomic revert</text><text class="value" x="12" y="77">one copy in each contract</text><text class="trust" x="12" y="95">DEPLOYED RUNTIME FLOW</text></g>
-<g class="node bytecode dep" data-flows="f2" transform="translate(370 215)"><title>Deposit function at the deployed address 0x0000bFF46984e3725691FA540a8C7589300D8282, EIP-7685 request type 0x03. The calldata must be exactly 184 bytes: pubkey ++ withdrawal_credentials ++ amount ++ signature. The msg.value must be the fee or more. The msg.value minus the fee must be the amount x 1 gwei or more. The amount must be 1 ETH (BUILDER_MIN_DEPOSIT) or more. The contract writes six storage slots, increases the count, increases the tail, and writes one exact LOG0. The bytecode does not do BLS or credential checks. The consensus layer examines the proof-of-possession at the first registration only.</title><rect width="190" height="105"/><text class="name" x="12" y="23">Deposit enqueue</text><text class="path" x="12" y="41">builder_deposits/main.hex</text><text class="role" x="12" y="59">6-slot append + LOG0</text><text class="value" x="12" y="77">0x0000bFF46984e3&#8230;300D8282</text><text class="trust" x="12" y="95">DEPLOYED RUNTIME FLOW</text></g>
-<g class="node bytecode exi" data-flows="f3" transform="translate(370 350)"><title>Exit function at the deployed address 0x000064D678505ad48F8cCb093BC65613800E8282, EIP-7685 request type 0x04. The calldata must be exactly the 48-byte pubkey. The msg.value must be the fee or more. The contract does not move and does not keep stake ETH. The contract writes the caller and the pubkey into three slots. It writes the exact 68-byte record (source_address ++ pubkey) to the log. The bytecode does not do an authorization check. The consensus layer obeys the record only when source_address is the execution_address of the builder.</title><rect width="190" height="105"/><text class="name" x="12" y="23">Exit enqueue</text><text class="path" x="12" y="41">builder_exits/main.hex</text><text class="role" x="12" y="59">3-slot append + LOG0</text><text class="value" x="12" y="77">0x000064D678505a&#8230;800E8282</text><text class="trust" x="12" y="95">DEPLOYED RUNTIME FLOW</text></g>
-<g class="node el" data-flows="f1 f2 f3 f4 f5" transform="translate(630 215)"><title>Each predeploy account has its own code, balance, and storage. Slot 0 is excess. Slot 1 is count. Slot 2 is head. Slot 3 is tail. The records start at slot 4. No flow reads the unused slots out of the active range [head, tail).</title><rect width="260" height="80"/><text class="name" x="12" y="23">Predeploy account state</text><text class="path" x="12" y="41">slots 0..3; records from slot 4</text><text class="role" x="12" y="59">Independent deposit / exit queues</text><text class="trust" x="12" y="74">EL STATE</text></g>
-<g class="node el" data-flows="f4 f5" transform="translate(60 470)"><title>SYSTEM_ADDRESS 0xfffffffffffffffffffffffffffffffffffffffe calls each predeploy at the end of the block. The call has a special limit of 30,000,000 gas and no value. This gas does not count against the block gas limit. If the system call is not successful, the full block is not valid. In the pinned bytecode, the system branch also reads its calldata. Empty calldata: the contract empties the queue and removes an inhibitor, if there is one. Calldata that is not empty: the contract sets the inhibitor and stops the users (sys-asm PRs 49/52; the EIP text does not show this).</title><rect width="190" height="90"/><text class="name" x="12" y="23">SYSTEM call</text><text class="path" x="12" y="41">0xffff...fffe</text><text class="role" x="12" y="59">EOB caller; must succeed</text><text class="trust" x="12" y="76">PROTOCOL SYSTEM CALL</text></g>
-<g class="node bytecode dual" data-flows="f4 f5" transform="translate(370 470)"><title>Each contract has its own copy of the drain code, and the system calls the two contracts separately at the end of each block. The copies have the same behavior but different limits: 64 deposit records of 184 bytes, or 16 exit records of 68 bytes. The contract makes the output in FIFO sequence, oldest first. It changes the deposit amount from big-endian input to little-endian output. It moves the head forward. It sets the head and the tail to zero when the queue becomes empty. It calculates excess = max(0, excess + count - target). The targets are 8 deposits and 2 exits for each block. It sets the count to zero. Records above the limit stay in the queue. Difference from the EIP in the pinned bytecode: a system call with calldata that is not empty also empties the queue, but then it sets the inhibitor and does not update the fee counter (disable). The empty system call that follows makes the contract serviceable again.</title><rect width="180" height="115"/><text class="name" x="12" y="23">Bounded queue drain</text><text class="path" x="12" y="41">read_requests loops</text><text class="role" x="12" y="59">take/drop, serialize, update</text><text class="value" x="12" y="78">D:64x184 / E:16x68</text><text class="trust" x="12" y="96">DEPLOYED RUNTIME FLOW</text></g>
-<g class="node el" data-flows="f4 f5 f6" transform="translate(620 482)"><title>This is the request_data that each system call sends back. Deposit records are 184-byte fixed encodings with a little-endian amount. Exit records are 68 bytes: source_address plus pubkey. Per EIP-7685, empty data is not a part of requests_hash.</title><rect width="190" height="90"/><text class="name" x="12" y="23">Raw request_data</text><text class="path" x="12" y="41">return memory[0:len]</text><text class="role" x="12" y="59">Fixed-width dequeued bytes</text><text class="trust" x="12" y="76">EL/CL HANDOFF</text></g>
-<g class="node el" data-flows="f6" transform="translate(880 482)"><title>The execution client adds the type 0x03 or 0x04, makes the EIP-7685 request list in sequence, removes empty request_data, and calculates requests_hash. This map does not pin a client implementation. Thus this is an integration assumption.</title><rect width="300" height="90"/><text class="name" x="12" y="23">EIP-7685 list and requests_hash</text><text class="path" x="12" y="41">execution-client integration: not pinned</text><text class="role" x="12" y="59">type 0x03 / 0x04; hash commitment</text><text class="trust" x="12" y="76">INTEGRATION ASSUMPTION</text></g>
-<g class="node cl" data-flows="f6" transform="translate(1276 474)"><title>The consensus-specs Gloas validator decodes the request types into the ExecutionRequests fields with a fixed procedure. Pinned commit 53a9d0ce366f665eb682102f67d9f722fb260506 (found equal to master on 2026-07-31). The type values are draft values. The EIP text says that draft EIP-7804 also uses 0x03. The consensus-specs Gloas allocation (0x03 = builder deposit) is the allocation in operation.</title><rect width="180" height="105"/><text class="name" x="12" y="23">CL SSZ decoder</text><text class="path" x="12" y="41">gloas/validator.md</text><text class="role" x="12" y="59">registry + fixed decode</text><text class="value" x="12" y="78">0x03 deposit / 0x04 exit</text><text class="trust" x="12" y="95">CL INTEGRATION</text></g>
-<g class="node cl" data-flows="f2 f3 f6" transform="translate(1276 280)"><title>The consensus handlers examine the BLS proof-of-possession of a first deposit with DOMAIN_BUILDER_DEPOSIT (0x0E000000). They record new builders or add stake immediately. There is no pending_deposits queue. Activation waits until the deposit epoch is final. For an exit, they make sure that source_address is the execution_address, that the builder is active, and that all bid payments are complete. VERSION SKEW (not resolved 2026-07-31): the pinned consensus-specs accepts only credentials with the 0xB0 prefix and records PAYLOAD_BUILDER_VERSION=0. The EIP records credential byte 0 as the version and does not specify a prefix. These checks are in the beacon chain, not in the deployed bytecode.</title><rect width="330" height="65"/><text class="name" x="12" y="22">CL registry, signature, and exit auth</text><text class="path" x="12" y="40">gloas/beacon-chain.md:1742-1840</text><text class="trust" x="12" y="56">CL INTEGRATION - OUTSIDE RUNTIME</text></g>
-<g class="node cl" data-flows="f3 f6" transform="translate(1276 120)"><title>initiate_builder_exit sets withdrawable_epoch = the current epoch + MIN_BUILDER_WITHDRAWABILITY_DELAY (64 epochs, approximately 6.8 hours with 12-second slots). After this time, the sweep sends the full remaining balance to the execution_address set at registration. The predeploys do not keep stake and do not send stake back. Builders cannot do partial withdrawals. A deposit to a builder after the sweep sets the delay again, and the sweep pays the deposit back. The builder does not become active again.</title><rect width="330" height="76"/><text class="name" x="12" y="23">Exit clock, then full stake sweep</text><text class="path" x="12" y="41">initiate_builder_exit &middot; builder sweep</text><text class="role" x="12" y="58">64 epochs (~7 h), then the full balance &#8594; owner</text><text class="trust" x="12" y="71">CL INTEGRATION - OUTSIDE RUNTIME</text></g>
+        <!-- Nodes. Each has name, path, role, trust class, applicable value, and title tooltip. -->
+        <g class="node el" data-flows="f1 f2" transform="translate(60 84)">
+          <title>
+            Each EOA or contract can be the caller. Fee calls and deposits are
+            open to all. A transaction supplies the caller, the calldata, the
+            CALLVALUE, and the gas to the deployed runtime. For deposits, the
+            identity of the sender has no effect. Only the BLS signature in the
+            record controls the registration. The client keeps the ETH at the
+            transaction level. This is out of the runtime frame (integration
+            assumption).
+          </title>
+          <rect width="190" height="88" />
+          <text class="name" x="12" y="23">Anyone</text>
+          <text class="path" x="12" y="41">any EOA or contract</text>
+          <text class="role" x="12" y="58">fee reads + deposits</text>
+          <text class="trust" x="12" y="75">PERMISSIONLESS CALLER</text>
+        </g>
+        <g class="node el" data-flows="f3" transform="translate(60 330)">
+          <title>
+            This is the execution address in the withdrawal credentials of the
+            builder (bytes 12-31), set at registration. The consensus layer
+            obeys an exit call only from this address (source_address check).
+            The final stake payment also goes to this address. The key stays
+            cold: the hot BLS key that signs bids cannot start an exit, and the
+            owner key does not sign bids.
+          </title>
+          <rect width="190" height="90" />
+          <text class="name" x="12" y="23">Builder owner</text>
+          <text class="path" x="12" y="41">
+            execution_address &middot; cold
+          </text>
+          <text class="role" x="12" y="58">
+            only exit authorizer; payout target
+          </text>
+          <text class="trust" x="12" y="76">EL CALLER - CL-CHECKED</text>
+        </g>
+        <g
+          class="node bytecode dual"
+          data-flows="f1 f5"
+          transform="translate(370 80)"
+        >
+          <title>
+            Fee call: a caller that is not the system, empty calldata, zero
+            value. The contract sends back the 32-byte fee
+            fake_exponential(MIN_REQUEST_FEE=1 wei, excess, 17). The contract
+            only reads. The call reverts fully if the value is not zero or while
+            excess contains EXCESS_INHIBITOR. Each of the two predeploys has its
+            own copy of this code. The two copies have the same behavior but
+            different targets (8 deposits, 2 exits).
+          </title>
+          <rect width="190" height="105" />
+          <text class="name" x="12" y="23">Fee query / pricing</text>
+          <text class="path" x="12" y="41">runtime user fee path</text>
+          <text class="role" x="12" y="59">32-byte fee or atomic revert</text>
+          <text class="value" x="12" y="77">one copy in each contract</text>
+          <text class="trust" x="12" y="95">DEPLOYED RUNTIME FLOW</text>
+        </g>
+        <g
+          class="node bytecode dep"
+          data-flows="f2"
+          transform="translate(370 215)"
+        >
+          <title>
+            Deposit function at the deployed address
+            0x0000bFF46984e3725691FA540a8C7589300D8282, EIP-7685 request type
+            0x03. The calldata must be exactly 184 bytes: pubkey ++
+            withdrawal_credentials ++ amount ++ signature. The msg.value must be
+            the fee or more. The msg.value minus the fee must be the amount x 1
+            gwei or more. The amount must be 1 ETH (BUILDER_MIN_DEPOSIT) or
+            more. The contract writes six storage slots, increases the count,
+            increases the tail, and writes one exact LOG0. The bytecode does not
+            do BLS or credential checks. The consensus layer examines the
+            proof-of-possession at the first registration only.
+          </title>
+          <rect width="190" height="105" />
+          <text class="name" x="12" y="23">Deposit enqueue</text>
+          <text class="path" x="12" y="41">builder_deposits/main.hex</text>
+          <text class="role" x="12" y="59">6-slot append + LOG0</text>
+          <text class="value" x="12" y="77">
+            0x0000bFF46984e3&#8230;300D8282
+          </text>
+          <text class="trust" x="12" y="95">DEPLOYED RUNTIME FLOW</text>
+        </g>
+        <g
+          class="node bytecode exi"
+          data-flows="f3"
+          transform="translate(370 350)"
+        >
+          <title>
+            Exit function at the deployed address
+            0x000064D678505ad48F8cCb093BC65613800E8282, EIP-7685 request type
+            0x04. The calldata must be exactly the 48-byte pubkey. The msg.value
+            must be the fee or more. The contract does not move and does not
+            keep stake ETH. The contract writes the caller and the pubkey into
+            three slots. It writes the exact 68-byte record (source_address ++
+            pubkey) to the log. The bytecode does not do an authorization check.
+            The consensus layer obeys the record only when source_address is the
+            execution_address of the builder.
+          </title>
+          <rect width="190" height="105" />
+          <text class="name" x="12" y="23">Exit enqueue</text>
+          <text class="path" x="12" y="41">builder_exits/main.hex</text>
+          <text class="role" x="12" y="59">3-slot append + LOG0</text>
+          <text class="value" x="12" y="77">
+            0x000064D678505a&#8230;800E8282
+          </text>
+          <text class="trust" x="12" y="95">DEPLOYED RUNTIME FLOW</text>
+        </g>
+        <g
+          class="node el"
+          data-flows="f1 f2 f3 f4 f5"
+          transform="translate(630 215)"
+        >
+          <title>
+            Each predeploy account has its own code, balance, and storage. Slot
+            0 is excess. Slot 1 is count. Slot 2 is head. Slot 3 is tail. The
+            records start at slot 4. No flow reads the unused slots out of the
+            active range [head, tail).
+          </title>
+          <rect width="260" height="80" />
+          <text class="name" x="12" y="23">Predeploy account state</text>
+          <text class="path" x="12" y="41">
+            slots 0..3; records from slot 4
+          </text>
+          <text class="role" x="12" y="59">
+            Independent deposit / exit queues
+          </text>
+          <text class="trust" x="12" y="74">EL STATE</text>
+        </g>
+        <g class="node el" data-flows="f4 f5" transform="translate(60 470)">
+          <title>
+            SYSTEM_ADDRESS 0xfffffffffffffffffffffffffffffffffffffffe calls each
+            predeploy at the end of the block. The call has a special limit of
+            30,000,000 gas and no value. This gas does not count against the
+            block gas limit. If the system call is not successful, the full
+            block is not valid. In the pinned bytecode, the system branch also
+            reads its calldata. Empty calldata: the contract empties the queue
+            and removes an inhibitor, if there is one. Calldata that is not
+            empty: the contract sets the inhibitor and stops the users (sys-asm
+            PRs 49/52; the EIP text does not show this).
+          </title>
+          <rect width="190" height="90" />
+          <text class="name" x="12" y="23">SYSTEM call</text>
+          <text class="path" x="12" y="41">0xffff...fffe</text>
+          <text class="role" x="12" y="59">EOB caller; must succeed</text>
+          <text class="trust" x="12" y="76">PROTOCOL SYSTEM CALL</text>
+        </g>
+        <g
+          class="node bytecode dual"
+          data-flows="f4 f5"
+          transform="translate(370 470)"
+        >
+          <title>
+            Each contract has its own copy of the drain code, and the system
+            calls the two contracts separately at the end of each block. The
+            copies have the same behavior but different limits: 64 deposit
+            records of 184 bytes, or 16 exit records of 68 bytes. The contract
+            makes the output in FIFO sequence, oldest first. It changes the
+            deposit amount from big-endian input to little-endian output. It
+            moves the head forward. It sets the head and the tail to zero when
+            the queue becomes empty. It calculates excess = max(0, excess +
+            count - target). The targets are 8 deposits and 2 exits for each
+            block. It sets the count to zero. Records above the limit stay in
+            the queue. Difference from the EIP in the pinned bytecode: a system
+            call with calldata that is not empty also empties the queue, but
+            then it sets the inhibitor and does not update the fee counter
+            (disable). The empty system call that follows makes the contract
+            serviceable again.
+          </title>
+          <rect width="180" height="115" />
+          <text class="name" x="12" y="23">Bounded queue drain</text>
+          <text class="path" x="12" y="41">read_requests loops</text>
+          <text class="role" x="12" y="59">take/drop, serialize, update</text>
+          <text class="value" x="12" y="78">D:64x184 / E:16x68</text>
+          <text class="trust" x="12" y="96">DEPLOYED RUNTIME FLOW</text>
+        </g>
+        <g class="node el" data-flows="f4 f5 f6" transform="translate(620 482)">
+          <title>
+            This is the request_data that each system call sends back. Deposit
+            records are 184-byte fixed encodings with a little-endian amount.
+            Exit records are 68 bytes: source_address plus pubkey. Per EIP-7685,
+            empty data is not a part of requests_hash.
+          </title>
+          <rect width="190" height="90" />
+          <text class="name" x="12" y="23">Raw request_data</text>
+          <text class="path" x="12" y="41">return memory[0:len]</text>
+          <text class="role" x="12" y="59">Fixed-width dequeued bytes</text>
+          <text class="trust" x="12" y="76">EL/CL HANDOFF</text>
+        </g>
+        <g class="node el" data-flows="f6" transform="translate(880 482)">
+          <title>
+            The execution client adds the type 0x03 or 0x04, makes the EIP-7685
+            request list in sequence, removes empty request_data, and calculates
+            requests_hash. This map does not pin a client implementation. Thus
+            this is an integration assumption.
+          </title>
+          <rect width="300" height="90" />
+          <text class="name" x="12" y="23">
+            EIP-7685 list and requests_hash
+          </text>
+          <text class="path" x="12" y="41">
+            execution-client integration: not pinned
+          </text>
+          <text class="role" x="12" y="59">
+            type 0x03 / 0x04; hash commitment
+          </text>
+          <text class="trust" x="12" y="76">INTEGRATION ASSUMPTION</text>
+        </g>
+        <g class="node cl" data-flows="f6" transform="translate(1276 474)">
+          <title>
+            The consensus-specs Gloas validator decodes the request types into
+            the ExecutionRequests fields with a fixed procedure. Pinned commit
+            53a9d0ce366f665eb682102f67d9f722fb260506 (found equal to master on
+            2026-07-31). The type values are draft values. The EIP text says
+            that draft EIP-7804 also uses 0x03. The consensus-specs Gloas
+            allocation (0x03 = builder deposit) is the allocation in operation.
+          </title>
+          <rect width="180" height="105" />
+          <text class="name" x="12" y="23">CL SSZ decoder</text>
+          <text class="path" x="12" y="41">gloas/validator.md</text>
+          <text class="role" x="12" y="59">registry + fixed decode</text>
+          <text class="value" x="12" y="78">0x03 deposit / 0x04 exit</text>
+          <text class="trust" x="12" y="95">CL INTEGRATION</text>
+        </g>
+        <g
+          class="node cl"
+          data-flows="f2 f3 f6"
+          transform="translate(1276 280)"
+        >
+          <title>
+            The consensus handlers examine the BLS proof-of-possession of a
+            first deposit with DOMAIN_BUILDER_DEPOSIT (0x0E000000). They record
+            new builders or add stake immediately. There is no pending_deposits
+            queue. Activation waits until the deposit epoch is final. For an
+            exit, they make sure that source_address is the execution_address,
+            that the builder is active, and that all bid payments are complete.
+            VERSION SKEW (not resolved 2026-07-31): the pinned consensus-specs
+            accepts only credentials with the 0xB0 prefix and records
+            PAYLOAD_BUILDER_VERSION=0. The EIP records credential byte 0 as the
+            version and does not specify a prefix. These checks are in the
+            beacon chain, not in the deployed bytecode.
+          </title>
+          <rect width="330" height="65" />
+          <text class="name" x="12" y="22">
+            CL registry, signature, and exit auth
+          </text>
+          <text class="path" x="12" y="40">
+            gloas/beacon-chain.md:1742-1840
+          </text>
+          <text class="trust" x="12" y="56">
+            CL INTEGRATION - OUTSIDE RUNTIME
+          </text>
+        </g>
+        <g class="node cl" data-flows="f3 f6" transform="translate(1276 120)">
+          <title>
+            initiate_builder_exit sets withdrawable_epoch = the current epoch +
+            MIN_BUILDER_WITHDRAWABILITY_DELAY (64 epochs, approximately 6.8
+            hours with 12-second slots). After this time, the sweep sends the
+            full remaining balance to the execution_address set at registration.
+            The predeploys do not keep stake and do not send stake back.
+            Builders cannot do partial withdrawals. A deposit to a builder after
+            the sweep sets the delay again, and the sweep pays the deposit back.
+            The builder does not become active again.
+          </title>
+          <rect width="330" height="76" />
+          <text class="name" x="12" y="23">
+            Exit clock, then full stake sweep
+          </text>
+          <text class="path" x="12" y="41">
+            initiate_builder_exit &middot; builder sweep
+          </text>
+          <text class="role" x="12" y="58">
+            64 epochs (~7 h), then the full balance &#8594; owner
+          </text>
+          <text class="trust" x="12" y="71">
+            CL INTEGRATION - OUTSIDE RUNTIME
+          </text>
+        </g>
 
-<!-- Byte-record panel. Segment widths are proportional at 7.3 px/byte; type chips are schematic (added by the client, not stored). -->
-<g class="brec" data-flows="f2 f6">
-  <text class="row-cap dep" x="44" y="689">BUILDER DEPOSIT &middot; type 0x03 &middot; 184 bytes &middot; 6 storage slots &middot; &#8804;64 drained per block</text>
-  <g class="seg chip"><title>EIP-7685 request type. The execution client adds it when it makes the block. It is not a part of the stored record. Draft value: EIP-7804 also uses 0x03. The consensus-specs Gloas allocation (0x03 = builder deposit) is the allocation in operation.</title><rect x="44" y="694" width="34" height="32"/><text class="sn" x="50" y="708">0x03</text><text class="sb" x="50" y="721">type</text></g>
-  <g class="seg seg-d1"><title>48-byte BLS public key. This key shows which builder the record is for. An unknown key starts a registration. A known key causes a stake increase only.</title><rect x="82" y="694" width="350" height="32"/><text class="sn" x="94" y="708">pubkey</text><text class="sb" x="94" y="721">48 bytes</text></g>
-  <g class="seg seg-d2"><title>32 bytes of withdrawal credentials. Byte 0 is the builder version. Bytes 12-31 are the owner execution address. This address can start an exit and gets the stake at the end. VERSION SKEW (not resolved 2026-07-31): the EIP records byte 0 as the version and does not specify a prefix. The pinned consensus-specs accepts only the 0xB0 prefix and records PAYLOAD_BUILDER_VERSION=0.</title><rect x="432" y="694" width="234" height="32"/><text class="sn" x="444" y="708">withdrawal_credentials</text><text class="sb" x="444" y="721">32 bytes</text></g>
-  <g class="seg seg-d1"><title>uint64 stake amount in gwei. The input is big-endian. The drain writes it little-endian on the bus. The contract makes sure that the amount is 1 ETH or more, and that msg.value minus the fee is the amount or more.</title><rect x="666" y="694" width="58" height="32"/><text class="sn" x="674" y="708">amount</text><text class="sb" x="674" y="721">8 B</text></g>
-  <g class="seg seg-d2"><title>96-byte BLS proof-of-possession of (pubkey, withdrawal_credentials, amount) with DOMAIN_BUILDER_DEPOSIT (0x0E000000). The consensus layer examines it only when the pubkey is new. If the signature is not correct, the record is used and the stake is lost. The contract does not examine the signature.</title><rect x="724" y="694" width="701" height="32"/><text class="sn" x="736" y="708">BLS signature</text><text class="sb" x="736" y="721">96 bytes</text></g>
-  <text class="seg-note" x="82" y="742">shows which builder: its BLS public key</text>
-  <text class="seg-note" x="432" y="742">byte 0 = version &middot; last 20 bytes = owner address</text>
-  <text class="seg-note" x="666" y="742">stake, gwei</text>
-  <text class="seg-note" x="760" y="742">shows control of the key &middot; only the CL examines it, at the first join &middot; the contract does not</text>
-</g>
-<g class="brec" data-flows="f3 f6">
-  <text class="row-cap exi" x="44" y="761">BUILDER EXIT &middot; type 0x04 &middot; 68 bytes &middot; 3 storage slots &middot; &#8804;16 drained per block</text>
-  <g class="seg chip"><title>EIP-7685 request type for builder exits. The execution client adds it when it makes the block. It is not a part of the stored record.</title><rect x="44" y="766" width="34" height="32"/><text class="sn" x="50" y="780">0x04</text><text class="sb" x="50" y="793">type</text></g>
-  <g class="seg seg-e1"><title>20 bytes: the msg.sender of the exit call. The contract adds this address to the record. The consensus layer obeys the record only if this address is the execution_address of the builder. This address check is the full authorization. An exit has no signature.</title><rect x="82" y="766" width="146" height="32"/><text class="sn" x="94" y="780">source_address</text><text class="sb" x="94" y="793">20 bytes</text></g>
-  <g class="seg seg-e2"><title>48-byte BLS public key. This key shows which builder must exit. The consensus layer also makes sure that the builder is active (deposit final, no exit started) and that all bid payments are complete.</title><rect x="228" y="766" width="350" height="32"/><text class="sn" x="240" y="780">pubkey</text><text class="sb" x="240" y="793">48 bytes</text></g>
-  <text class="seg-note" x="82" y="814">the caller: the only authorization check</text>
-  <text class="seg-note" x="300" y="814">the builder that exits</text>
-  <text class="seg-note" x="640" y="780">An exit has no signature. The CL obeys the record only if source_address is the owner address set at the join.</text>
-  <text class="seg-note" x="640" y="796">The cold owner key gives the authorization. The hot BLS bid key is not necessary.</text>
-</g>
-<g class="svg-legend">
-  <text class="cap" x="1445" y="692">COLOR SCHEME</text>
-  <rect x="1445" y="700" width="12" height="12" fill="#fef3c7" stroke="#d97706"/><text x="1463" y="710">deposit contract path</text>
-  <rect x="1445" y="724" width="12" height="12" fill="#fce7f3" stroke="#be185d"/><text x="1463" y="734">exit contract path</text>
-  <rect x="1445" y="748" width="12" height="12" fill="url(#dualFill)" stroke="url(#dualStroke)"/><text x="1463" y="758">one copy in each contract (fee, drain)</text>
-  <rect x="1445" y="772" width="12" height="12" fill="#eff6ff" stroke="#3b82f6"/><text x="1463" y="782">execution layer</text>
-  <rect x="1445" y="796" width="12" height="12" fill="#f5f3ff" stroke="#8b5cf6"/><text x="1463" y="806">consensus layer</text>
-</g>
-</svg>
-</main>
-<aside class="legend" aria-label="Color scheme legend"><span><b>Color scheme.</b> The color shows the contract or the layer:</span><span><i class="swatch" style="background:#fef3c7;border-color:#d97706"></i>Deposit contract path</span><span><i class="swatch" style="background:#fce7f3;border-color:#be185d"></i>Exit contract path</span><span><i class="swatch" style="background:linear-gradient(135deg,#fffbeb 45%,#fdf2f8 55%);border-color:#d97706 #be185d #be185d #d97706"></i>One copy in each contract, same behavior, different limits (fee, drain)</span><span><i class="swatch" style="background:#eff6ff;border-color:#3b82f6"></i>Execution-layer integration and state</span><span><i class="swatch" style="background:#f5f3ff;border-color:#8b5cf6"></i>Consensus layer</span></aside>
-<script>
-(()=>{const selected=new Set(),svg=document.querySelector("#map"),buttons=[...document.querySelectorAll("[data-flow]")],cap=document.querySelector("#fcap"),hint=cap.textContent;
-function caption(){cap.textContent="";const on=buttons.filter(b=>selected.has(b.dataset.flow));if(!on.length){cap.textContent=hint;return}on.forEach((b,i)=>{if(i)cap.append(document.createElement("br"));const s=document.createElement("b");s.textContent=b.childNodes[0].textContent+": ";cap.append(s,b.dataset.desc)})}
-function apply(){svg.classList.toggle("filtered",selected.size>0);buttons.forEach(b=>b.setAttribute("aria-pressed",selected.has(b.dataset.flow)));document.querySelectorAll("[data-flows]").forEach(el=>{const flows=el.dataset.flows.split(/\s+/);el.classList.toggle("active",flows.some(f=>selected.has(f)))});caption()}
-buttons.forEach(b=>b.addEventListener("click",()=>{selected.has(b.dataset.flow)?selected.delete(b.dataset.flow):selected.add(b.dataset.flow);apply()}));
-document.querySelector("#all").addEventListener("click",()=>{buttons.forEach(b=>selected.add(b.dataset.flow));apply()});
-document.querySelector("#reset").addEventListener("click",()=>{selected.clear();apply()});
-document.querySelector("#fullscreen").addEventListener("click",async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){}});
-function standalone(){const clone=svg.cloneNode(true),style=document.querySelector("style").textContent;clone.setAttribute("xmlns","http://www.w3.org/2000/svg");clone.insertAdjacentHTML("afterbegin",`<style>${style}</style>`);return new XMLSerializer().serializeToString(clone)}
-function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},100)}
-document.querySelector("#export-svg").addEventListener("click",()=>download(new Blob([standalone()],{type:"image/svg+xml"}),"eip-8282-current.svg"));
-document.querySelector("#export-png").addEventListener("click",()=>{const source=standalone(),img=new Image(),url=URL.createObjectURL(new Blob([source],{type:"image/svg+xml"}));img.onload=()=>{const c=document.createElement("canvas");c.width=1660;c.height=840;const x=c.getContext("2d");x.fillStyle="#edf7f5";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0);URL.revokeObjectURL(url);c.toBlob(b=>download(b,"eip-8282-current.png"),"image/png")};img.src=url});
-apply();window.__mapReady=true;window.__eip8282={selected,apply,standalone};
-})();
-</script>
-</body></html>
+        <!-- Byte-record panel. Segment widths are proportional at 7.3 px/byte; type chips are schematic (added by the client, not stored). -->
+        <g class="brec" data-flows="f2 f6">
+          <text class="row-cap dep" x="44" y="689">
+            BUILDER DEPOSIT &middot; type 0x03 &middot; 184 bytes &middot; 6
+            storage slots &middot; &#8804;64 drained per block
+          </text>
+          <g class="seg chip">
+            <title>
+              EIP-7685 request type. The execution client adds it when it makes
+              the block. It is not a part of the stored record. Draft value:
+              EIP-7804 also uses 0x03. The consensus-specs Gloas allocation
+              (0x03 = builder deposit) is the allocation in operation.
+            </title>
+            <rect x="44" y="694" width="34" height="32" />
+            <text class="sn" x="50" y="708">0x03</text>
+            <text class="sb" x="50" y="721">type</text>
+          </g>
+          <g class="seg seg-d1">
+            <title>
+              48-byte BLS public key. This key shows which builder the record is
+              for. An unknown key starts a registration. A known key causes a
+              stake increase only.
+            </title>
+            <rect x="82" y="694" width="350" height="32" />
+            <text class="sn" x="94" y="708">pubkey</text>
+            <text class="sb" x="94" y="721">48 bytes</text>
+          </g>
+          <g class="seg seg-d2">
+            <title>
+              32 bytes of withdrawal credentials. Byte 0 is the builder version.
+              Bytes 12-31 are the owner execution address. This address can
+              start an exit and gets the stake at the end. VERSION SKEW (not
+              resolved 2026-07-31): the EIP records byte 0 as the version and
+              does not specify a prefix. The pinned consensus-specs accepts only
+              the 0xB0 prefix and records PAYLOAD_BUILDER_VERSION=0.
+            </title>
+            <rect x="432" y="694" width="234" height="32" />
+            <text class="sn" x="444" y="708">withdrawal_credentials</text>
+            <text class="sb" x="444" y="721">32 bytes</text>
+          </g>
+          <g class="seg seg-d1">
+            <title>
+              uint64 stake amount in gwei. The input is big-endian. The drain
+              writes it little-endian on the bus. The contract makes sure that
+              the amount is 1 ETH or more, and that msg.value minus the fee is
+              the amount or more.
+            </title>
+            <rect x="666" y="694" width="58" height="32" />
+            <text class="sn" x="674" y="708">amount</text>
+            <text class="sb" x="674" y="721">8 B</text>
+          </g>
+          <g class="seg seg-d2">
+            <title>
+              96-byte BLS proof-of-possession of (pubkey,
+              withdrawal_credentials, amount) with DOMAIN_BUILDER_DEPOSIT
+              (0x0E000000). The consensus layer examines it only when the pubkey
+              is new. If the signature is not correct, the record is used and
+              the stake is lost. The contract does not examine the signature.
+            </title>
+            <rect x="724" y="694" width="701" height="32" />
+            <text class="sn" x="736" y="708">BLS signature</text>
+            <text class="sb" x="736" y="721">96 bytes</text>
+          </g>
+          <text class="seg-note" x="82" y="742">
+            shows which builder: its BLS public key
+          </text>
+          <text class="seg-note" x="432" y="742">
+            byte 0 = version &middot; last 20 bytes = owner address
+          </text>
+          <text class="seg-note" x="666" y="742">stake, gwei</text>
+          <text class="seg-note" x="760" y="742">
+            shows control of the key &middot; only the CL examines it, at the
+            first join &middot; the contract does not
+          </text>
+        </g>
+        <g class="brec" data-flows="f3 f6">
+          <text class="row-cap exi" x="44" y="761">
+            BUILDER EXIT &middot; type 0x04 &middot; 68 bytes &middot; 3 storage
+            slots &middot; &#8804;16 drained per block
+          </text>
+          <g class="seg chip">
+            <title>
+              EIP-7685 request type for builder exits. The execution client adds
+              it when it makes the block. It is not a part of the stored record.
+            </title>
+            <rect x="44" y="766" width="34" height="32" />
+            <text class="sn" x="50" y="780">0x04</text>
+            <text class="sb" x="50" y="793">type</text>
+          </g>
+          <g class="seg seg-e1">
+            <title>
+              20 bytes: the msg.sender of the exit call. The contract adds this
+              address to the record. The consensus layer obeys the record only
+              if this address is the execution_address of the builder. This
+              address check is the full authorization. An exit has no signature.
+            </title>
+            <rect x="82" y="766" width="146" height="32" />
+            <text class="sn" x="94" y="780">source_address</text>
+            <text class="sb" x="94" y="793">20 bytes</text>
+          </g>
+          <g class="seg seg-e2">
+            <title>
+              48-byte BLS public key. This key shows which builder must exit.
+              The consensus layer also makes sure that the builder is active
+              (deposit final, no exit started) and that all bid payments are
+              complete.
+            </title>
+            <rect x="228" y="766" width="350" height="32" />
+            <text class="sn" x="240" y="780">pubkey</text>
+            <text class="sb" x="240" y="793">48 bytes</text>
+          </g>
+          <text class="seg-note" x="82" y="814">
+            the caller: the only authorization check
+          </text>
+          <text class="seg-note" x="300" y="814">the builder that exits</text>
+          <text class="seg-note" x="640" y="780">
+            An exit has no signature. The CL obeys the record only if
+            source_address is the owner address set at the join.
+          </text>
+          <text class="seg-note" x="640" y="796">
+            The cold owner key gives the authorization. The hot BLS bid key is
+            not necessary.
+          </text>
+        </g>
+        <g class="svg-legend">
+          <text class="cap" x="1445" y="692">COLOR SCHEME</text>
+          <rect
+            x="1445"
+            y="700"
+            width="12"
+            height="12"
+            fill="#fef3c7"
+            stroke="#d97706"
+          />
+          <text x="1463" y="710">deposit contract path</text>
+          <rect
+            x="1445"
+            y="724"
+            width="12"
+            height="12"
+            fill="#fce7f3"
+            stroke="#be185d"
+          />
+          <text x="1463" y="734">exit contract path</text>
+          <rect
+            x="1445"
+            y="748"
+            width="12"
+            height="12"
+            fill="url(#dualFill)"
+            stroke="url(#dualStroke)"
+          />
+          <text x="1463" y="758">one copy in each contract (fee, drain)</text>
+          <rect
+            x="1445"
+            y="772"
+            width="12"
+            height="12"
+            fill="#eff6ff"
+            stroke="#3b82f6"
+          />
+          <text x="1463" y="782">execution layer</text>
+          <rect
+            x="1445"
+            y="796"
+            width="12"
+            height="12"
+            fill="#f5f3ff"
+            stroke="#8b5cf6"
+          />
+          <text x="1463" y="806">consensus layer</text>
+        </g>
+      </svg>
+    </main>
+    <aside class="legend" aria-label="Color scheme legend">
+      <span
+        ><b>Color scheme.</b> The color shows the contract or the layer:</span
+      ><span
+        ><i
+          class="swatch"
+          style="background: #fef3c7; border-color: #d97706"
+        ></i
+        >Deposit contract path</span
+      ><span
+        ><i
+          class="swatch"
+          style="background: #fce7f3; border-color: #be185d"
+        ></i
+        >Exit contract path</span
+      ><span
+        ><i
+          class="swatch"
+          style="
+            background: linear-gradient(135deg, #fffbeb 45%, #fdf2f8 55%);
+            border-color: #d97706 #be185d #be185d #d97706;
+          "
+        ></i
+        >One copy in each contract, same behavior, different limits (fee,
+        drain)</span
+      ><span
+        ><i
+          class="swatch"
+          style="background: #eff6ff; border-color: #3b82f6"
+        ></i
+        >Execution-layer integration and state</span
+      ><span
+        ><i
+          class="swatch"
+          style="background: #f5f3ff; border-color: #8b5cf6"
+        ></i
+        >Consensus layer</span
+      >
+    </aside>
+    <script>
+      (() => {
+        const selected = new Set(),
+          svg = document.querySelector("#map"),
+          buttons = [...document.querySelectorAll("[data-flow]")],
+          cap = document.querySelector("#fcap"),
+          hint = cap.textContent;
+        function caption() {
+          cap.textContent = "";
+          const on = buttons.filter((b) => selected.has(b.dataset.flow));
+          if (!on.length) {
+            cap.textContent = hint;
+            return;
+          }
+          on.forEach((b, i) => {
+            if (i) cap.append(document.createElement("br"));
+            const s = document.createElement("b");
+            s.textContent = b.childNodes[0].textContent + ": ";
+            cap.append(s, b.dataset.desc);
+          });
+        }
+        function apply() {
+          svg.classList.toggle("filtered", selected.size > 0);
+          buttons.forEach((b) =>
+            b.setAttribute("aria-pressed", selected.has(b.dataset.flow)),
+          );
+          document.querySelectorAll("[data-flows]").forEach((el) => {
+            const flows = el.dataset.flows.split(/\s+/);
+            el.classList.toggle(
+              "active",
+              flows.some((f) => selected.has(f)),
+            );
+          });
+          caption();
+        }
+        buttons.forEach((b) =>
+          b.addEventListener("click", () => {
+            selected.has(b.dataset.flow)
+              ? selected.delete(b.dataset.flow)
+              : selected.add(b.dataset.flow);
+            apply();
+          }),
+        );
+        document.querySelector("#all").addEventListener("click", () => {
+          buttons.forEach((b) => selected.add(b.dataset.flow));
+          apply();
+        });
+        document.querySelector("#reset").addEventListener("click", () => {
+          selected.clear();
+          apply();
+        });
+        document
+          .querySelector("#fullscreen")
+          .addEventListener("click", async () => {
+            try {
+              document.fullscreenElement
+                ? await document.exitFullscreen()
+                : await document.documentElement.requestFullscreen();
+            } catch (e) {}
+          });
+        function standalone() {
+          const clone = svg.cloneNode(true),
+            style = document.querySelector("style").textContent;
+          clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+          clone.insertAdjacentHTML("afterbegin", `<style>${style}</style>`);
+          return new XMLSerializer().serializeToString(clone);
+        }
+        function download(blob, name) {
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = name;
+          document.body.append(a);
+          a.click();
+          setTimeout(() => {
+            URL.revokeObjectURL(a.href);
+            a.remove();
+          }, 100);
+        }
+        document
+          .querySelector("#export-svg")
+          .addEventListener("click", () =>
+            download(
+              new Blob([standalone()], { type: "image/svg+xml" }),
+              "eip-8282-current.svg",
+            ),
+          );
+        document.querySelector("#export-png").addEventListener("click", () => {
+          const source = standalone(),
+            img = new Image(),
+            url = URL.createObjectURL(
+              new Blob([source], { type: "image/svg+xml" }),
+            );
+          img.onload = () => {
+            const c = document.createElement("canvas");
+            c.width = 1660;
+            c.height = 840;
+            const x = c.getContext("2d");
+            x.fillStyle = "#edf7f5";
+            x.fillRect(0, 0, c.width, c.height);
+            x.drawImage(img, 0, 0);
+            URL.revokeObjectURL(url);
+            c.toBlob((b) => download(b, "eip-8282-current.png"), "image/png");
+          };
+          img.src = url;
+        });
+        apply();
+        window.__mapReady = true;
+        window.__eip8282 = { selected, apply, standalone };
+      })();
+    </script>
+  </body>
+</html>
