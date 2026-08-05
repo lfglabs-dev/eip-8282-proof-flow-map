@@ -24,7 +24,7 @@ The check date is 2026-08-04.
 | Repository | Full commit |
 | --- | --- |
 | `ethereum/EIPs` PR 12057 | `ab06dfac0bf3531ac267efb011ae8864c3eb70ab` |
-| `ethereum/EIPs` PR base | `5543b5cebb801cd49d42284a176031ac12dda826` |
+| `ethereum/EIPs` PR base | `78525144ee85c57f50e5e6675ca3561d3101caeb` |
 | `ethereum/sys-asm` | `83f9801245ff56878a450b5625801101b9a225a1` |
 | `ethereum/consensus-specs` | `53a9d0ce366f665eb682102f67d9f722fb260506` |
 | `powdr-labs/evm-semantics` | `601183cb2d959748243d59093c144652a6f10716` |

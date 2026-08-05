@@ -751,8 +751,10 @@
             30,000,000 gas and no value. This gas does not count against the
             block gas limit. If the system call is not successful, the full
             block is not valid. In the pinned bytecode, the system branch also
-            reads its calldata. Empty calldata: the contract empties the queue
-            and removes an inhibitor, if there is one. Calldata that is not
+            reads its calldata. Empty calldata: the contract drains up to the
+            applicable cap (64 deposits or 16 exits) and removes an inhibitor,
+            if there is one. Records above the cap remain queued and are
+            processed in subsequent calls. Calldata that is not
             empty: the contract sets the inhibitor and stops the users (sys-asm
             PRs 49/52; the EIP text does not show this).
           </title>
@@ -779,10 +781,12 @@
             count - target). The targets are 8 deposits and 2 exits for each
             block. It sets the count to zero. Records above the limit stay in
             the queue. Difference from the EIP in the pinned bytecode: a system
-            call with calldata that is not empty also empties the queue, but
-            then it sets the inhibitor and does not update the fee counter
-            (disable). The empty system call that follows makes the contract
-            serviceable again.
+            call with calldata that is not empty also drains up to the
+            applicable cap (64 deposits or 16 exits), but then it sets the
+            inhibitor and does not update the fee counter (disable). Records
+            above the cap remain queued and are processed in subsequent calls.
+            The empty system call that follows makes the contract serviceable
+            again.
           </title>
           <rect width="180" height="115" />
           <text class="name" x="12" y="23">Bounded queue drain</text>
@@ -874,7 +878,11 @@
             MIN_BUILDER_WITHDRAWABILITY_DELAY (64 epochs, approximately 6.8
             hours with 12-second slots). After this time, the sweep sends the
             full remaining balance to the execution_address set at registration.
-            The predeploys do not keep stake and do not send stake back.
+            The deposit predeploy retains the transferred ETH at the execution
+            layer. The consensus layer separately credits the builder's
+            consensus balance and sweeps it to the execution address later. The
+            execution-side transfer to the builder is not part of this
+            predeploy flow.
             Builders cannot do partial withdrawals. A deposit to a builder after
             the sweep sets the delay again, and the sweep pays the deposit back.
             The builder does not become active again.

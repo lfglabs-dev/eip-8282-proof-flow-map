@@ -24,7 +24,7 @@ const text=`# EIP-8282 artifact manifest
 
 The artifacts are copied byte-for-byte from \`ethereum/sys-asm@83f9801245ff56878a450b5625801101b9a225a1\`. The source declares geas \`0.3.3\` and build command \`make build\`, expanding to \`bin/geas-0.3.3 -a -no-nl -o bytecode/... src/...\`. Reproduction was attempted. It stopped before compilation because \`go\` is not installed, so a fresh geas binary could not be built. Checked-in SHA-256 checksums do match pinned \`checksums.txt\`.
 
-The EIP pin is PR 12057 head \`ab06dfac0bf3531ac267efb011ae8864c3eb70ab\` (base \`5543b5cebb801cd49d42284a176031ac12dda826\`); semantics pin \`601183cb2d959748243d59093c144652a6f10716\`; consensus pin \`53a9d0ce366f665eb682102f67d9f722fb260506\`. Runtime target fork in both \`.eas\` files is Prague.
+The EIP pin is PR 12057 head \`ab06dfac0bf3531ac267efb011ae8864c3eb70ab\` (immutable PR base \`78525144ee85c57f50e5e6675ca3561d3101caeb\`, distinct from mutable current \`master\`); semantics pin \`601183cb2d959748243d59093c144652a6f10716\`; consensus pin \`53a9d0ce366f665eb682102f67d9f722fb260506\`. Runtime target fork in both \`.eas\` files is Prague.
 
 ## Exact bytes and hashes
 

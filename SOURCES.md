@@ -6,7 +6,7 @@ The analysis uses immutable commit links. The source pin date is 2026-08-04.
 | --- | --- | --- |
 | [`ethereum/sys-asm`](https://github.com/ethereum/sys-asm/tree/83f9801245ff56878a450b5625801101b9a225a1) | `83f9801245ff56878a450b5625801101b9a225a1` | Code behavior and checked-in runtime artifacts |
 | [`ethereum/EIPs` PR 12057](https://github.com/ethereum/EIPs/pull/12057) | `ab06dfac0bf3531ac267efb011ae8864c3eb70ab` | Current requested EIP-8282 draft |
-| [`ethereum/EIPs` base](https://github.com/ethereum/EIPs/tree/5543b5cebb801cd49d42284a176031ac12dda826) | `5543b5cebb801cd49d42284a176031ac12dda826` | Current `master` when inspected; PR 12057 is not merged |
+| [`ethereum/EIPs` PR base](https://github.com/ethereum/EIPs/tree/78525144ee85c57f50e5e6675ca3561d3101caeb) | `78525144ee85c57f50e5e6675ca3561d3101caeb` | Immutable PR base; distinct from mutable current `master`; PR 12057 is not merged |
 
 The EIP PR changes only the request-fee text. It says that only the exit contract starts inhibited and that the deposit contract can accept requests before the fork. The EIP Deployment section and the `EXCESS_INHIBITOR` constant comment still say that each contract starts inhibited. This internal difference is unresolved.
 
