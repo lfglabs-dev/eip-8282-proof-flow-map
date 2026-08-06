@@ -1,6 +1,6 @@
 # EIP-8282 verification targets by flow
 
-Labels are strict: **VERIFIED SOURCE FACT**, **PROPOSED THEOREM**, **INTEGRATION ASSUMPTION**, and **UNRESOLVED**. No proposed theorem is proved.
+Labels are strict: **CODE BEHAVIOR**, **EIP REQUIREMENT**, **ASSUMPTION**, **PROPOSED THEOREM**, and **OPEN SPECIFICATION DIFFERENCE**. No proposed theorem is proved. [`SOURCES.md`](../../SOURCES.md) gives immutable pins and exact line references.
 
 ## Cross-reference
 
@@ -18,7 +18,7 @@ Numbering note: this document's proof flows (F1-F7) and the interactive diagram'
 
 ## Stable vocabulary
 
-`FeeState := inhibited | active Nat`. `QueueCore α` contains `feeState`, `count`, and active FIFO `queue`. `DepositRecord` fields are `Bytes48`, `Bytes32`, `UInt64`, `Bytes96`; `ExitRecord` fields are `Address20`, `Bytes48`. `Rep` interprets excess/count/head/tail and only records in `[head,tail)`, ignoring stale slots elsewhere.
+`FeeState := inhibited | active Nat`. `QueueCore α` contains `feeState`, `count`, and active FIFO `queue`. Deployment is contract-specific: the deposit queue starts as `active 0`; the exit queue starts as `inhibited`. `DepositRecord` fields are `Bytes48`, `Bytes32`, `UInt64`, `Bytes96`; `ExitRecord` fields are `Address20`, `Bytes48`. `Rep` interprets excess/count/head/tail and only records in `[head,tail)`, ignoring stale slots elsewhere.
 
 - EIP8282-I1 StorageRepresentation
 - EIP8282-I2 ArithmeticSafety
@@ -39,9 +39,13 @@ Numbering note: this document's proof flows (F1-F7) and the interactive diagram'
 
 **Purpose.** Establish exact constructor/runtime identity, initialized storage, deployment identity, inhibition, and first normal empty SYSTEM activation.
 
-**Concrete source + bytecode path.** **VERIFIED SOURCE FACT:** pinned `src/builder_*/ctor.eas` assemble to separate `ctor.hex`, embed and return the corresponding `main.hex`; exact bytes/hashes are in the manifest. **VERIFIED DISCREPANCY:** deposit ctor is copy/return only; exit ctor stores inhibitor first. **UNRESOLVED:** presigned transaction bytes are absent, so stated addresses cannot be derived.
+**CODE BEHAVIOR.** Both constructors return their corresponding runtime. The deposit constructor does not write storage, so its zero-initialized excess is active. The exit constructor writes the inhibitor to slot 0. Exact bytes and hashes are in the manifest.
 
-**Abstract transition.** `deploy : Artifact -> Account` then `systemEmpty : QueueCore α -> QueueCore α`, expected `inhibited -> active 0`, count reset, empty queue unchanged.
+**EIP REQUIREMENT.** The updated fee section says that only the exit contract starts inhibited. It says that deposits can queue before the fork. The Deployment section still says that each init code sets the inhibitor.
+
+**OPEN SPECIFICATION DIFFERENCE.** The updated fee section agrees with the code. The Deployment section and the `EXCESS_INHIBITOR` constant comment do not agree with the code or with the updated fee section. Presigned transaction bytes are absent, so the stated addresses cannot be derived.
+
+**Abstract transition.** `deployDeposit` produces `active 0`. `deployExit` produces `inhibited`. The first empty SYSTEM call can drain deposit records that users queued before the fork. The same call changes the exit queue from `inhibited` to `active 0`.
 
 **PROPOSED relational theorem.** `EVM.Eval (ctorInitial artifact env) r -> ctorResult r runtime storage` and, separately, `Rep cfg concrete q -> EVM.Eval (call runtime SYSTEM [] 0 concrete) r -> Rep cfg r.state (activate q)`. Public statements use `Eval`/`Steps`; `stepF` is internal.
 
@@ -51,7 +55,7 @@ Numbering note: this document's proof flows (F1-F7) and the interactive diagram'
 
 **Failure branches.** Bad code/constructor result; deployment collision or missing predeploy; insufficient gas; deposit starts active under actual ctor.
 
-**Assumptions.** Enough gas, standard CREATE/deployment envelope, pinned semantics models used opcodes/fork. **Exclusions:** presigning ceremony and chain inclusion. **Discrepancies:** both-ctor claim false; addresses and byte freeze unresolved. **Status:** **blocked by freeze**.
+**ASSUMPTION.** The call has enough gas. The deployment envelope uses standard CREATE behavior. The semantics model supports the used Prague opcodes. **Exclusions:** presigning ceremony and chain inclusion. **Status:** **blocked by artifact freeze and the EIP deployment-text conflict**.
 
 ## F2 fee query and pricing
 
@@ -59,7 +63,9 @@ Numbering note: this document's proof flows (F1-F7) and the interactive diagram'
 
 **Purpose.** Prove exact successful read-only price, atomic rejection, effective excess and same-block recurrence.
 
-**Concrete source + bytecode path.** **VERIFIED SOURCE FACT:** non-system empty calldata selects fee getter; nonzero value reverts; inhibited excess reverts; fake exponential uses `(1,effectiveExcess,17)`, where `effectiveExcess = excess + max(0,count-target)`, returning one 32-byte word. EOB later sets `max(0,baseExcess+count-target)` and resets count.
+**CODE BEHAVIOR.** Non-system empty calldata selects the fee getter; nonzero value reverts; inhibited excess reverts; fake exponential uses `(1,effectiveExcess,17)`, where `effectiveExcess = excess + max(0,count-target)`, returning one 32-byte word. EOB later sets `max(0,baseExcess+count-target)` and resets count.
+
+**EIP REQUIREMENT.** The fee getter returns the current fee without state changes and rejects attached value. The exit getter rejects while inhibited. The updated EIP permits deposit fee queries and deposit writes before the fork.
 
 **Abstract transition.** `feeQuery caller [] value q = if caller=SYSTEM then drain else if value=0 and active e then return32(fakeExp 1 (e+max(0,count-target)) 17) else reject`.
 
@@ -69,7 +75,7 @@ Numbering note: this document's proof flows (F1-F7) and the interactive diagram'
 
 **Derived properties.** P1 dispatch iff; P2 atomic revert; P6 exact fee/reference recurrence.
 
-**Failure branches.** inhibitor, nonzero value, non-empty wrong-size calldata, OOG. **Assumptions:** a proved Lean reference `fake_exponential`; gas/read-set framing. **Exclusions:** economic optimality. **Discrepancies:** none beyond global artifact freeze. **Status:** **ready**.
+**Failure branches.** inhibitor, nonzero value, non-empty wrong-size calldata, OOG. **ASSUMPTION:** a proved Lean reference `fake_exponential`; gas/read-set framing. **Exclusions:** economic optimality. **OPEN SPECIFICATION DIFFERENCE:** the EIP does not say if a later non-empty SYSTEM call can inhibit either getter. **Status:** **ready for the empty-SYSTEM normative flow**.
 
 ## F3 deposit enqueue
 
@@ -77,7 +83,9 @@ Numbering note: this document's proof flows (F1-F7) and the interactive diagram'
 
 **Purpose.** Relate an accepted raw builder deposit to exactly one queue append, count/tail change, storage image, and LOG0.
 
-**Concrete source + bytecode path.** **VERIFIED SOURCE FACT:** input is 184 bytes `[0:48] pubkey`, `[48:80] credentials`, `[80:88]` BE uint64 gwei, `[88:184] signature. Success requires active fee state, `amount>=1_000_000_000` gwei, and `CALLVALUE-fee >= amount*1 gwei`. Six slots store input; one 184-byte LOG0 is emitted.
+**CODE BEHAVIOR.** Input is 184 bytes `[0:48] pubkey`, `[48:80] credentials`, `[80:88]` BE uint64 gwei, `[88:184] signature. Success requires active fee state, `amount>=1_000_000_000` gwei, and `CALLVALUE-fee >= amount*1 gwei`. Six slots store input; one 184-byte LOG0 is emitted.
+
+**EIP REQUIREMENT.** The deposit contract accepts this record before the fork and after activation when the size, minimum, fee, and funding rules pass. It appends the input and emits LOG0. On drain, it returns the amount in little-endian form.
 
 **Abstract transition.** `enqueueD q rec value` succeeds iff enabled, exact size, minimum and funding predicates; result has `queue ++ [rec]`, `count+1`, same fee state.
 
@@ -85,7 +93,7 @@ Numbering note: this document's proof flows (F1-F7) and the interactive diagram'
 
 **Invariants.** I1 six-slot encoding; I2 multiplication/subtraction safety from checked ordering; I3 one accepted request means count+1; I4 append preserves active interval.
 
-**Derived properties.** P2 atomic failure; P3-D exact enqueue; P6 funding/fee. **Failure branches:** inhibited, size, minimum, fee, stake, OOG. **Assumptions:** CALLVALUE is frame value. **INTEGRATION ASSUMPTION:** transaction success causes value to be retained by the predeploy; this is separate from the frame-level bytecode theorem. **Exclusions:** BLS and credential validation (none in runtime). **Discrepancies:** EIP/CL credential rule appears in F7. **Status:** **ready**.
+**Derived properties.** P2 atomic failure; P3-D exact enqueue; P6 funding/fee. **Failure branches:** inhibited, size, minimum, fee, stake, OOG. **ASSUMPTION:** CALLVALUE is frame value; transaction success causes value to be retained by the predeploy. This is separate from the frame-level bytecode theorem. **Exclusions:** BLS and credential validation (none in runtime). **OPEN SPECIFICATION DIFFERENCE:** the EIP and pinned consensus-layer credential rules differ, as F7 explains. **Status:** **ready**.
 
 ## F4 exit enqueue
 
@@ -93,7 +101,9 @@ Numbering note: this document's proof flows (F1-F7) and the interactive diagram'
 
 **Purpose.** Prove caller-bound 68-byte record append with exact fee behavior and no bytecode authorization claim.
 
-**Concrete source + bytecode path.** **VERIFIED SOURCE FACT:** exact 48-byte pubkey and `CALLVALUE>=fee`; storage is caller plus pubkey in three slots; log is 20-byte caller followed by 48-byte pubkey.
+**CODE BEHAVIOR.** Exact 48-byte pubkey and `CALLVALUE>=fee`; storage is caller plus pubkey in three slots; log is 20-byte caller followed by 48-byte pubkey.
+
+**EIP REQUIREMENT.** The write call uses exactly 48 bytes, pays the exit contract's current fee, appends caller plus pubkey, and emits that 68-byte record. The consensus layer performs authorization.
 
 **Abstract transition.** `enqueueE q {source:=caller,pubkey} value` succeeds iff active, exact size, and sufficient fee; one append and count increment.
 
@@ -109,7 +119,9 @@ Numbering note: this document's proof flows (F1-F7) and the interactive diagram'
 
 **Purpose.** Prove both SYSTEM drains with one generic queue theorem plus record-specific serialization.
 
-**Concrete source + bytecode path.** **VERIFIED SOURCE FACT:** deposit `n=min(length,64)`, 184-byte output with BE submitted amount rewritten LE; exit `n=min(length,16)`, 68-byte output. Both take oldest first, update head or normalize head/tail to zero, update excess, reset count. Slots are not cleared.
+**CODE BEHAVIOR.** Deposit `n=min(length,64)`, 184-byte output with BE submitted amount rewritten LE; exit `n=min(length,16)`, 68-byte output. Both take oldest first, update head or normalize head/tail to zero, update excess, reset count. Slots are not cleared.
+
+**EIP REQUIREMENT.** Each SYSTEM call dequeues oldest records up to its contract cap, returns their concatenation, advances or resets the queue, updates excess, and resets count. The execution layer uses 30,000,000 dedicated gas and invalidates the block on call failure.
 
 **Abstract transition.** `drain cap encode q = (concatMap encode (take cap q.queue), {q with queue:=drop cap q.queue, count:=0, feeState:=active(nextExcess q)})`.
 
@@ -127,7 +139,7 @@ Numbering note: this document's proof flows (F1-F7) and the interactive diagram'
 
 **Purpose.** Classify and model the current bytecode emergency behavior without presenting it as settled normative behavior.
 
-**Concrete source + bytecode path.** **VERIFIED SOURCE FACT:** caller test precedes calldata inspection, so SYSTEM with non-empty calldata still drains bounded records, then because `calldatasize != 0` writes inhibitor to excess, preserves the suffix, resets count, and disables users. A later empty SYSTEM call drains again if needed and sets ordinary excess, treating inhibitor as zero.
+**CODE BEHAVIOR.** The caller test precedes calldata inspection, so SYSTEM with non-empty calldata still drains bounded records, then because `calldatasize != 0` writes inhibitor to excess, preserves the suffix, resets count, and disables users. A later empty SYSTEM call drains again if needed and sets ordinary excess, treating inhibitor as zero.
 
 **Abstract transition.** `systemNonEmpty q = inhibit (drain q)`; subsequent `systemEmpty` produces `active 0` when count is zero, while preserving queued suffix semantics.
 
@@ -137,7 +149,7 @@ Numbering note: this document's proof flows (F1-F7) and the interactive diagram'
 
 **Derived properties.** P1 caller-first dispatch; P4 suffix safety; P6 inhibit/re-enable.
 
-**Failure branches.** OOG makes protocol block invalid under integration rule. **Assumptions:** execution client can issue such a call only in an emergency extension. **Exclusions:** claiming it is EIP-required. **Discrepancy:** EIP normatively describes the end-of-block call as empty and does not specify non-empty behavior; current implementation has it. **Status:** **requires specification decision**.
+**Failure branches.** OOG makes the protocol block invalid under the EIP rule. **ASSUMPTION.** An execution client can issue such a call only through an extension that is outside the current EIP. **Exclusions:** claiming that inhibition is EIP-required. **OPEN SPECIFICATION DIFFERENCE:** the EIP does not define SYSTEM calldata or a post-deployment disable operation; the current runtime implements both disable and re-enable behavior. **Status:** **requires specification decision**.
 
 ## F7 EIP-7685 handoff
 

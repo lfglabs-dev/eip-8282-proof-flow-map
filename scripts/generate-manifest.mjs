@@ -1,9 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { keccak256 } from "ethereum-cryptography/keccak.js";
 import { disassemble } from "./disassemble.mjs";
 
-const root=path.resolve(import.meta.dirname,"..");
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const specs=[
   ["Deposit runtime","builder_deposits/main.hex"],
   ["Deposit constructor","builder_deposits/ctor.hex"],
@@ -23,7 +24,7 @@ const text=`# EIP-8282 artifact manifest
 
 The artifacts are copied byte-for-byte from \`ethereum/sys-asm@83f9801245ff56878a450b5625801101b9a225a1\`. The source declares geas \`0.3.3\` and build command \`make build\`, expanding to \`bin/geas-0.3.3 -a -no-nl -o bytecode/... src/...\`. Reproduction was attempted. It stopped before compilation because \`go\` is not installed, so a fresh geas binary could not be built. Checked-in SHA-256 checksums do match pinned \`checksums.txt\`.
 
-The EIP pin is \`b282adbbc56828f6b07fe70555c0cd4783b28272\`; semantics pin \`601183cb2d959748243d59093c144652a6f10716\`; consensus pin \`53a9d0ce366f665eb682102f67d9f722fb260506\`. Runtime target fork in both \`.eas\` files is Prague.
+The EIP pin is PR 12057 head \`ab06dfac0bf3531ac267efb011ae8864c3eb70ab\` (immutable PR base \`78525144ee85c57f50e5e6675ca3561d3101caeb\`, distinct from mutable current \`master\`); semantics pin \`601183cb2d959748243d59093c144652a6f10716\`; consensus pin \`53a9d0ce366f665eb682102f67d9f722fb260506\`. Runtime target fork in both \`.eas\` files is Prague.
 
 ## Exact bytes and hashes
 
@@ -40,7 +41,7 @@ ${x.hex}
 
 ## Deployment identity
 
-Specified addresses are deposit \`0x0000bFF46984e3725691FA540a8C7589300D8282\` and exit \`0x000064D678505ad48F8cCb093BC65613800E8282\`. Deployment transactions, sender addresses, nonces, signatures, and raw RLP are not present in the pinned EIP or sys-asm snapshot. Therefore CREATE addresses cannot be independently derived from these ctor bytes. The EIP reference implementation is a TODO. Address-to-byte identity is **UNRESOLVED**, not assumed.
+Specified addresses are deposit \`0x0000bFF46984e3725691FA540a8C7589300D8282\` and exit \`0x000064D678505ad48F8cCb093BC65613800E8282\`. Deployment transactions, sender addresses, nonces, signatures, and raw RLP are not present in the pinned EIP or sys-asm snapshot. Therefore CREATE addresses cannot be independently derived from these ctor bytes. The EIP reference implementation is a TODO. Address-to-byte identity is **UNRESOLVED**, not assumed. PR 12057's updated fee section agrees with the constructor split. Its Deployment section and inhibitor constant comment still say that both constructors set the inhibitor.
 
 Constructor inspection proves the deposit ctor is runtime-copy-only, while the exit ctor first stores \`2^256-1\` at slot 0. Both constructors contain the exact runtime as their terminal embedded bytes and use \`CODECOPY; RETURN\`; F1's exact runtime-return target is therefore suitable, while "both initialize inhibitor" is false for this pin.
 

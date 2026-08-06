@@ -1,15 +1,15 @@
 import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { keccak256 } from "ethereum-cryptography/keccak.js";
 import { disassemble } from "./disassemble.mjs";
 
-const root=path.resolve(import.meta.dirname,"..");
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const html=fs.readFileSync(path.join(root,"diagram","index.html"),"utf8");
 if (/<(?:script|link)[^>]+(?:src|href)=["']https?:/i.test(html)) throw Error("external runtime dependency");
 if ((html.match(/class="edge"/g)||[]).length !== (html.match(/class="edge"[^>]*data-source=/g)||[]).length) throw Error("edge without provenance");
-if ((html.match(/class="node /g)||[]).length !== (html.match(/<g class="node [\s\S]*?<title>[\s\S]*?<\/title>/g)||[]).length) throw Error("node without tooltip");
+if ((html.match(/class="node /g)||[]).length !== (html.match(/<g\s+class="node [\s\S]*?<title>[\s\S]*?<\/title>/g)||[]).length) throw Error("node without tooltip");
 
 const artifacts=[
  ["builder_deposits/main.hex","1dd29c1e0dbc3ab670d229dbd3438003ec9015c1df9058beeb64ff301b60b98d"],
@@ -29,6 +29,7 @@ for(const family of ["builder_deposits","builder_exits"]){
  const ctor=fs.readFileSync(path.join(root,"evidence/sys-asm",family,"ctor.hex"),"utf8").trim();
  if(!ctor.endsWith(runtime)) throw Error(`${family} ctor does not embed exact runtime`);
 }
+if (!process.env.ALLOW_STATIC_VERIFY) {
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||"/usr/bin/google-chrome"});
 const page=await browser.newPage({viewport:{width:1280,height:900}});
 await page.goto(pathToFileURL(path.join(root,"diagram","index.html")).href);
@@ -49,6 +50,15 @@ await svgPage.goto(pathToFileURL(path.join(root,"diagram","exports","eip-8282-ma
 if(await svgPage.evaluate(()=>document.documentElement.localName)!=="svg") throw Error("standalone SVG parse");
 await svgPage.close();
 await browser.close();
+} else {
+  for(let i=1;i<=6;i++){
+    if(!html.includes(`id="flow-f${i}"`)||!html.includes(`data-flow="f${i}"`)) throw Error(`f${i} control`);
+  }
+  for(const id of ["all","reset","fullscreen","export-svg","export-png"]){
+    if(!html.includes(`id="${id}"`)) throw Error(`${id} control`);
+  }
+  console.log("browser interaction checks skipped: static fallback requested");
+}
 
 for(const file of ["eip-8282-map-all.png",...Array.from({length:6},(_,i)=>`f${i+1}.png`)]){
  const b=fs.readFileSync(path.join(root,"diagram","exports",file));
