@@ -621,8 +621,9 @@
             Each EOA or contract can be the caller. Fee calls and deposits are
             open to all. A transaction supplies the caller, the calldata, the
             CALLVALUE, and the gas to the deployed runtime. For deposits, the
-            identity of the sender has no effect. Only the BLS signature in the
-            record controls the registration. The client keeps the ETH at the
+            identity of the sender has no effect. The signature proves control
+            of the BLS private key corresponding to pubkey; the transaction
+            sender may be an unrelated third party. The client keeps the ETH at the
             transaction level. This is out of the runtime frame (integration
             assumption).
           </title>
@@ -634,9 +635,10 @@
         </g>
         <g class="node el" data-flows="f3" transform="translate(60 330)">
           <title>
-            This is the execution address in the withdrawal credentials of the
-            builder (bytes 12-31), set at registration. The consensus layer
-            obeys an exit call only from this address (source_address check).
+            Any address can submit this call. The contract records msg.sender;
+            the consensus layer honors the record only when that source_address
+            equals the builder's execution_address. This is the execution address
+            in the withdrawal credentials of the builder (bytes 12-31), set at registration.
             The final stake payment also goes to this address. The key stays
             cold: the hot BLS key that signs bids cannot start an exit, and the
             owner key does not sign bids.
@@ -659,8 +661,10 @@
           <title>
             Fee call: a caller that is not the system, empty calldata, zero
             value. The contract sends back the 32-byte fee
-            fake_exponential(MIN_REQUEST_FEE=1 wei, excess, 17). The contract
-            only reads. The call reverts fully if the value is not zero or while
+            fee = fake_exponential(1, effective_excess, 17) where
+            effective_excess = SLOT_EXCESS + max(0, SLOT_COUNT - TARGET). The
+            EIP formula uses stored excess only; the runtime adds a current-block
+            surcharge. The contract only reads. The call reverts fully if the value is not zero or while
             excess contains EXCESS_INHIBITOR. Each of the two predeploys has its
             own copy of this code. The two copies have the same behavior but
             different targets (8 deposits, 2 exits).
@@ -751,9 +755,10 @@
             30,000,000 gas and no value. This gas does not count against the
             block gas limit. If the system call is not successful, the full
             block is not valid. In the pinned bytecode, the system branch also
-            reads its calldata. Empty calldata: the contract drains up to the
-            applicable cap (64 deposits or 16 exits) and removes an inhibitor,
-            if there is one. Records above the cap remain queued and are
+            reads its calldata. The execution client makes one empty SYSTEM call
+            to each predeploy. The deposit call drains queued deposits and updates
+            deposit state. The exit call clears the exit inhibitor and independently
+            drains any queued exits. Records above the cap remain queued and are
             processed in subsequent calls. Calldata that is not
             empty: the contract sets the inhibitor and stops the users (sys-asm
             PRs 49/52; the EIP text does not show this).
@@ -958,8 +963,10 @@
               96-byte BLS proof-of-possession of (pubkey,
               withdrawal_credentials, amount) with DOMAIN_BUILDER_DEPOSIT
               (0x0E000000). The consensus layer examines it only when the pubkey
-              is new. If the signature is not correct, the record is used and
-              the stake is lost. The contract does not examine the signature.
+              is new. If the signature is invalid, the record is consumed and
+              ignored: no builder is registered, and the deposited principal
+              remains permanently locked in the predeploy. The contract does not
+              examine the signature.
             </title>
             <rect x="724" y="694" width="701" height="32" />
             <text class="sn" x="736" y="708">BLS signature</text>

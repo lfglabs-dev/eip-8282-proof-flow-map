@@ -516,7 +516,7 @@
           id="flow-f2"
           data-flow="f2"
           aria-pressed="false"
-          data-desc="The person that wants to become a builder usually sends this call. But all persons can send it. The BLS signature in the record, not the sender, controls the registration. The call contains exactly 184 bytes (refer to the record panel below the map), the ETH for the stake (minimum 1 ETH), and the fee. The contract makes sure only that the size and the ETH are correct. The contract does not examine the signature. Then the contract puts the bytes in the queue and writes a log. The consensus layer examines the signature later, and only the first time that a key shows. The signature shows that the sender has control of the key. A later deposit for a known key only adds stake. The consensus layer then ignores the credentials and the signature."
+          data-desc="The person that wants to become a builder usually sends this call. But all persons can send it. The BLS signature in the record, not the sender, controls the registration. The call contains exactly 184 bytes (refer to the record panel below the map), the ETH for the stake (minimum 1 ETH), and the fee. The contract makes sure only that the size and the ETH are correct. The contract does not examine the signature. Then the contract puts the bytes in the queue and writes a log. The consensus layer examines the signature later, and only the first time that a key shows. The signature proves control of the BLS private key corresponding to pubkey; the transaction sender may be an unrelated third party. A later deposit for a known key only adds stake. The consensus layer then ignores the credentials and the signature."
         >
           F2 Deposit<span class="who">who: new builder / all persons</span>
         </button>
@@ -524,7 +524,7 @@
           id="flow-f3"
           data-flow="f3"
           aria-pressed="false"
-          data-desc="Only the owner address of the builder can do this call. This is the cold wallet that the withdrawal credentials name when the builder joins. The hot BLS key that signs the bids cannot start an exit. This division keeps the owner key cold and safe. The owner calls the exit contract with the 48-byte public key of the builder and the fee. The contract puts a 68-byte record in the queue: the caller address and the key. The consensus layer obeys the record only if the caller is the owner of that builder and if all bid payments are complete. Then, after 64 epochs (approximately 7 hours), the consensus layer sends the full stake to the same owner address. The deposit predeploy retains the transferred ETH at the execution layer. The consensus layer separately credits the builder's consensus balance and sweeps it to the execution address later. The execution-side transfer to the builder is not part of this predeploy flow."
+          data-desc="Any address can submit this call. The contract records msg.sender; the consensus layer honors the record only when that source_address equals the builder's execution_address. This is the cold wallet that the withdrawal credentials name when the builder joins. The hot BLS key that signs the bids cannot start an exit. This division keeps the owner key cold and safe. The owner calls the exit contract with the 48-byte public key of the builder and the fee. The contract puts a 68-byte record in the queue: the caller address and the key. The consensus layer obeys the record only if the caller is the owner of that builder and if all bid payments are complete. Then, after 64 epochs (approximately 7 hours), the consensus layer sends the full stake to the same owner address. The deposit predeploy retains the transferred ETH at the execution layer. The consensus layer separately credits the builder's consensus balance and sweeps it to the execution address later. The execution-side transfer to the builder is not part of this predeploy flow."
         >
           F3 Exit<span class="who">who: builder owner (cold key)</span></button
         ><button
@@ -539,7 +539,7 @@
           id="flow-f5"
           data-flow="f5"
           aria-pressed="false"
-          data-desc="No person starts the deployment part of this flow. CODE BEHAVIOR: the deposit constructor starts active, so users can queue deposits before the fork. The exit constructor starts inhibited. The first empty SYSTEM call drains queued deposits and activates exits. A later SYSTEM call with calldata drains first and then inhibits either contract. A later empty SYSTEM call enables it. EIP REQUIREMENT: the updated fee section requires this deposit/exit deployment split. OPEN SPECIFICATION DIFFERENCE: the EIP Deployment section and inhibitor constant comment still say that both constructors inhibit; the EIP does not define the later disable operation."
+          data-desc="No person starts the deployment part of this flow. CODE BEHAVIOR: the deposit constructor starts active, so users can queue deposits before the fork. The exit constructor starts inhibited. The execution client makes one empty SYSTEM call to each predeploy. The deposit call drains queued deposits and updates deposit state. The exit call clears the exit inhibitor and independently drains any queued exits. A later SYSTEM call with calldata drains first and then inhibits either contract. A later empty SYSTEM call enables it. EIP REQUIREMENT: the updated fee section requires this deposit/exit deployment split. OPEN SPECIFICATION DIFFERENCE: the EIP Deployment section and inhibitor constant comment still say that both constructors inhibit; the EIP does not define the later disable operation."
         >
           F5 Activation and inhibit<span class="who"
             >who: deployment + protocol SYSTEM call</span
@@ -787,8 +787,10 @@
           <title>
             Fee call: a caller that is not the system, empty calldata, zero
             value. The contract sends back the 32-byte fee
-            fake_exponential(MIN_REQUEST_FEE=1 wei, excess, 17). The contract
-            only reads. The call reverts fully if the value is not zero or while
+            fee = fake_exponential(1, effective_excess, 17) where
+            effective_excess = SLOT_EXCESS + max(0, SLOT_COUNT - TARGET). The
+            EIP formula uses stored excess only; the runtime adds a current-block
+            surcharge. The contract only reads. The call reverts fully if the value is not zero or while
             excess contains EXCESS_INHIBITOR. Each of the two predeploys has its
             own copy of this code. The two copies have the same behavior but
             different targets (8 deposits, 2 exits).
@@ -1086,8 +1088,10 @@
               96-byte BLS proof-of-possession of (pubkey,
               withdrawal_credentials, amount) with DOMAIN_BUILDER_DEPOSIT
               (0x0E000000). The consensus layer examines it only when the pubkey
-              is new. If the signature is not correct, the record is used and
-              the stake is lost. The contract does not examine the signature.
+              is new. If the signature is invalid, the record is consumed and
+              ignored: no builder is registered, and the deposited principal
+              remains permanently locked in the predeploy. The contract does not
+              examine the signature.
             </title>
             <rect x="724" y="694" width="701" height="32" />
             <text class="sn" x="736" y="708">BLS signature</text>
