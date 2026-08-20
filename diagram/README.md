@@ -19,15 +19,15 @@ You can select more than one flow. `All flows` selects all flows. `Reset` clears
 
 ## Source pins
 
-The check date is 2026-08-04.
+The check date of the **diagram artwork** is 2026-08-04 (edge `data-source` labels still cite PR 12057). Pins for the **working text** are in [`SOURCES.md`](../SOURCES.md) (reviewed 2026-08-20).
 
 | Repository | Full commit |
 | --- | --- |
-| `ethereum/EIPs` PR 12057 | `ab06dfac0bf3531ac267efb011ae8864c3eb70ab` |
-| `ethereum/EIPs` PR base | `78525144ee85c57f50e5e6675ca3561d3101caeb` |
+| `lfglabs-dev/EIPs` working EIP-8282 | `b759aae809235802e23df47adeea50a1e6a7befb` |
+| `ethereum/EIPs` PR 12120 | same working text, stacked on #11869 |
 | `ethereum/sys-asm` | `83f9801245ff56878a450b5625801101b9a225a1` |
 | `ethereum/consensus-specs` | `53a9d0ce366f665eb682102f67d9f722fb260506` |
-| `powdr-labs/evm-semantics` | `601183cb2d959748243d59093c144652a6f10716` |
+| `lfglabs-dev/EVMYulLean` (executed) | `f7e4ee0dc8f8d5265ce822a937ab5be771f182e9` |
 
 [`SOURCES.md`](../SOURCES.md) gives exact assembly and EIP line references. The [artifact manifest](../verity/targets/eip-8282-artifact-manifest.md) gives exact bytecode and hashes.
 
@@ -40,7 +40,7 @@ The check date is 2026-08-04.
 
 ## Current open differences
 
-1. **Deployment text.** The deposit constructor starts active. The exit constructor starts inhibited. The updated EIP fee section requires this split. The EIP Deployment section and inhibitor constant comment still say that both constructors inhibit.
+1. **Deployment text.** The deposit constructor starts active. The exit constructor starts inhibited. The working EIP (`b759aae8`, `INHIBITOR`) documents this split. The 2026-08-04 diagram still quotes the older PR 12057 `EXCESS_INHIBITOR` wording.
 2. **SYSTEM calldata.** A SYSTEM call with calldata drains records and then inhibits the called contract. A later empty SYSTEM call enables it. The EIP does not define SYSTEM calldata or this disable operation.
 3. **Credential processing.** The EIP records credential byte 0 as a builder version and does not require a fixed prefix. The pinned consensus specification requires the `0xB0` prefix and records version 0.
 4. **Request types.** Values `0x03` and `0x04` are draft allocations. Draft EIP-7804 also claims `0x03`.

@@ -1,6 +1,6 @@
 # EIP-8282 Lean 4 proof plan
 
-No file below is claimed implemented and no theorem is claimed proved. Signatures are sketches to adapt only after importing pinned `evm-semantics@601183cb2d959748243d59093c144652a6f10716`.
+No file below is claimed implemented in **this** repository. Signatures are sketches for a later `∀` / `Rep` correspondence campaign. Concrete-trace Lean evidence against the pinned runtimes under `EvmYul.EVM.Ξ` is in [`eip-8282-proof-closure`](https://github.com/lfglabs-dev/eip-8282-proof-closure) (`85dab78e`), not here. The historical `evm-semantics@601183cb` pin is a planning target; the executed interpreter is EVMYulLean `f7e4ee0`.
 
 ## Exact module tree
 

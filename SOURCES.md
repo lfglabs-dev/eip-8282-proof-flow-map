@@ -1,14 +1,24 @@
 # Source pins and exact references
 
-The analysis uses immutable commit links. The source pin date is 2026-08-04.
+The analysis uses immutable commit links. Pins last reviewed 2026-08-20.
 
 | Source | Pin | Role |
 | --- | --- | --- |
 | [`ethereum/sys-asm`](https://github.com/ethereum/sys-asm/tree/83f9801245ff56878a450b5625801101b9a225a1) | `83f9801245ff56878a450b5625801101b9a225a1` | Code behavior and checked-in runtime artifacts |
-| [`ethereum/EIPs` PR 12057](https://github.com/ethereum/EIPs/pull/12057) | `ab06dfac0bf3531ac267efb011ae8864c3eb70ab` | Current requested EIP-8282 draft |
-| [`ethereum/EIPs` PR base](https://github.com/ethereum/EIPs/tree/78525144ee85c57f50e5e6675ca3561d3101caeb) | `78525144ee85c57f50e5e6675ca3561d3101caeb` | Immutable PR base; distinct from mutable current `master`; PR 12057 is not merged |
+| [`lfglabs-dev/EIPs`](https://github.com/lfglabs-dev/EIPs/commit/b759aae809235802e23df47adeea50a1e6a7befb) | `b759aae809235802e23df47adeea50a1e6a7befb` | Working EIP-8282 text locked by proof-closure (`INHIBITOR`, slots 0–4, upgrade) |
+| [`ethereum/EIPs` PR 12120](https://github.com/ethereum/EIPs/pull/12120) | same working text, stacked on #11869 | Public EIP PR |
+| [`ethereum/EIPs` PR 11869](https://github.com/ethereum/EIPs/pull/11869) | `ca8dfe928fe8401393c83ef57c3ad8a547d955fc` | Upstream cleanup PR this work is stacked on |
+| [`lfglabs-dev/eip-8282-proof-closure`](https://github.com/lfglabs-dev/eip-8282-proof-closure) | `85dab78e63d15780b930b467bd7ff8fec095e977` | Concrete-trace Lean evidence (P-SUBMIT-1 / P-DRAIN-1 / P-CONTROL-1) |
 
-The EIP PR changes only the request-fee text. It says that only the exit contract starts inhibited and that the deposit contract can accept requests before the fork. The EIP Deployment section and the `EXCESS_INHIBITOR` constant comment still say that each contract starts inhibited. This internal difference is unresolved.
+**Superseded pin.** Until 2026-08-20 this map cited `ethereum/EIPs` PR 12057
+head `ab06dfac0bf3531ac267efb011ae8864c3eb70ab`. That PR is no longer the
+working draft. Code pin `sys-asm@83f9801` is unchanged.
+
+The working EIP text names the latch `INHIBITOR` (`2^256-1`), not
+`EXCESS_INHIBITOR`. Only the **exit** constructor writes it to slot 0; the
+deposit constructor does not. Deposits can queue before the fork. Felix
+confirmed (2026-08-12 / 2026-08-19) that SYSTEM drain-then-inhibit and
+reversible re-enable are intended, including for contract upgrade.
 
 ## Exact code references
 
@@ -27,19 +37,21 @@ The EIP PR changes only the request-fee text. It says that only the exit contrac
 
 ## Exact EIP references
 
-All EIP links use PR 12057 head commit `ab06dfac0bf3531ac267efb011ae8864c3eb70ab`.
+Working text: `lfglabs-dev/EIPs` commit used by proof-closure
+(`b759aae8`, PR [ethereum/EIPs#12120](https://github.com/ethereum/EIPs/pull/12120)).
+Line numbers below are for that file, not PR 12057.
 
-- Constants: [`eip-8282.md` lines 44-65](https://github.com/ethereum/EIPs/blob/ab06dfac0bf3531ac267efb011ae8864c3eb70ab/EIPS/eip-8282.md#L44-L65).
-- Deployment: [`eip-8282.md` lines 67-73](https://github.com/ethereum/EIPs/blob/ab06dfac0bf3531ac267efb011ae8864c3eb70ab/EIPS/eip-8282.md#L67-L73).
-- Queue and system calls: [`eip-8282.md` lines 75-91](https://github.com/ethereum/EIPs/blob/ab06dfac0bf3531ac267efb011ae8864c3eb70ab/EIPS/eip-8282.md#L75-L91).
-- Updated fee and activation text: [`eip-8282.md` lines 93-106](https://github.com/ethereum/EIPs/blob/ab06dfac0bf3531ac267efb011ae8864c3eb70ab/EIPS/eip-8282.md#L93-L106).
-- Deposits: [`eip-8282.md` lines 108-125](https://github.com/ethereum/EIPs/blob/ab06dfac0bf3531ac267efb011ae8864c3eb70ab/EIPS/eip-8282.md#L108-L125).
-- Exits: [`eip-8282.md` lines 127-131](https://github.com/ethereum/EIPs/blob/ab06dfac0bf3531ac267efb011ae8864c3eb70ab/EIPS/eip-8282.md#L127-L131).
-- Consensus records: [`eip-8282.md` lines 133-166](https://github.com/ethereum/EIPs/blob/ab06dfac0bf3531ac267efb011ae8864c3eb70ab/EIPS/eip-8282.md#L133-L166).
+- Constants (`INHIBITOR`, slots, TARGET, caps): `EIPS/eip-8282.md` Constants
+- Deployment / constructors: Deployment
+- Queue and system calls: Queue
+- Fee / activation / `fake_exponential`: Fee
+- Deposits / exits: Deposits, Exits
+- Upgrade (SYSTEM inhibit old, keep draining): Rationale, Contract upgrade
 
 ## Evidence labels
 
 - **CODE BEHAVIOR**: The pinned assembly or bytecode does the stated action.
-- **EIP REQUIREMENT**: PR 12057 head uses normative text for the stated action.
+- **EIP REQUIREMENT**: The working EIP text uses normative language for the stated action.
 - **ASSUMPTION**: The map needs the statement to compose flows but does not prove it from the runtime.
 - **OPEN SPECIFICATION DIFFERENCE**: The EIP conflicts with the code, conflicts with itself, or does not define the code branch.
+- **CONCRETE TRACE**: A Lean parent in `eip-8282-proof-closure` that executes the pinned bytes under `EvmYul.EVM.Ξ` on a finite family of storage images. Not a `∀` theorem.
