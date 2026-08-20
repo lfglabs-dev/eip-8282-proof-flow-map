@@ -1,6 +1,6 @@
 # EIP-8282 verification targets by flow
 
-Labels are strict: **CODE BEHAVIOR**, **EIP REQUIREMENT**, **ASSUMPTION**, **PROPOSED THEOREM**, and **OPEN SPECIFICATION DIFFERENCE**. No proposed theorem is proved. [`SOURCES.md`](../../SOURCES.md) gives immutable pins and exact line references.
+Labels are strict: **CODE BEHAVIOR**, **EIP REQUIREMENT**, **ASSUMPTION**, **PROPOSED THEOREM**, and **OPEN SPECIFICATION DIFFERENCE**. The F1–F7 relational theorems below are still **proposed**, not proved in this repo. Concrete-trace Lean parents for `P-SUBMIT-1`, `P-DRAIN-1`, and `P-CONTROL-1` live in [`eip-8282-proof-closure`](https://github.com/lfglabs-dev/eip-8282-proof-closure) (`85dab78e`, same `sys-asm@83f9801`). [`SOURCES.md`](../../SOURCES.md) gives immutable pins.
 
 ## Cross-reference
 
@@ -43,7 +43,7 @@ Numbering note: this document's proof flows (F1-F7) and the interactive diagram'
 
 **EIP REQUIREMENT.** The updated fee section says that only the exit contract starts inhibited. It says that deposits can queue before the fork. The Deployment section still says that each init code sets the inhibitor.
 
-**OPEN SPECIFICATION DIFFERENCE.** The updated fee section agrees with the code. The Deployment section and the `EXCESS_INHIBITOR` constant comment do not agree with the code or with the updated fee section. Presigned transaction bytes are absent, so the stated addresses cannot be derived.
+**OPEN SPECIFICATION DIFFERENCE (partially closed in the working text).** The working EIP at `lfglabs-dev/EIPs@b759aae8` (PR [ethereum/EIPs#12120](https://github.com/ethereum/EIPs/pull/12120)) names the latch `INHIBITOR` and documents the constructor split: only the exit ctor writes it. Presigned transaction bytes are still absent, so the stated addresses cannot be derived from these ctor bytes. The older PR 12057 pin (`EXCESS_INHIBITOR`, both-ctors inhibit) is superseded.
 
 **Abstract transition.** `deployDeposit` produces `active 0`. `deployExit` produces `inhibited`. The first empty SYSTEM call can drain deposit records that users queued before the fork. The same call changes the exit queue from `inhibited` to `active 0`.
 
